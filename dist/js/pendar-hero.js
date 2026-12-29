@@ -15,6 +15,20 @@
   addEventListener("resize", pasang);
   addEventListener("load", pasang);
   pasang();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  gsap.fromTo(kilat, { scale: 0.65, opacity: 0.3 }, { scale: 1.05, opacity: 1, duration: 2.8, repeat: -1, yoyo: true, ease: "sine.inOut" });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !window.DENYUT) return;
+  const periode = window.CAHAYA.denyut.periode * 1000;
+  // startTime 0 = jam yang sama dengan garis cahaya, jadi detaknya selalu serempak
+  const detak = (el, bingkai) => {
+    if (!el) return;
+    el.style.animation = "none";
+    el.animate(Array.from({ length: 101 }, (_, i) => bingkai(i / 100)), { duration: periode, iterations: Infinity }).startTime = 0;
+  };
+  ["gradasibmud", "gradasibmud1"].forEach((id) =>
+    detak(document.getElementById(id), (p) => ({ opacity: 0.45 + 0.55 * window.DENYUT(p), scale: String(0.94 + 0.12 * window.DENYUT(p)) })));
+  // garis tengah: dari nol, melesat penuh, lalu hilang kembali ke nol
+  const tajam = (v) => (v < 0.5 ? 16 * v ** 5 : 1 - (-2 * v + 2) ** 5 / 2);
+  detak(kilat, (p) => {
+    const v = p < 0.28 ? tajam(p / 0.28) : p < 0.8 ? 1 - tajam((p - 0.28) / 0.52) : 0;
+    return { opacity: Math.sqrt(v), scale: `${v} ${0.35 + 0.65 * v}` };
+  });
 })();

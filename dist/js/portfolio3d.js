@@ -1,4 +1,4 @@
-import { SETEL } from "./pengaturan.js?v=40";
+import { SETEL } from "./pengaturan.js?v=38";
 import { TOKO } from "./toko.js";
 // Galeri portfolio 3D bergelombang (Three.js)
 import * as THREE from "three";
@@ -61,27 +61,37 @@ function muat(k) {
 }
 
 const vertexShader = `
-  uniform float uAmp, uVel, uW;
+  uniform float uGel, uRad, uJarak, uGx, uGy;
   varying vec2 vUv;
+  varying float vFokus;
   void main(){
     vUv = uv;
-    vec4 p = modelMatrix * vec4(position, 1.0);
-    // ombak dihitung dari posisi di layar, jadi menyambung mulus antar kartu
-    float x = p.x / uW; // -0.5 = tepi kiri layar, 0.5 = tepi kanan
-    p.z += uAmp * max(1.0 - 2.6 * x * x, 0.0); // satu cembung lebar, tanpa riak
-    gl_Position = projectionMatrix * viewMatrix * p;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    float d = w.x / uJarak; // jarak titik dari tengah layar, dalam satuan kartu
+    float f = 0.0;
+    float dorong = sign(d) * uRad * 0.5;
+    if (abs(d) < uRad) {
+      float a = 3.14159265 * d / uRad;
+      f = 0.5 * (1.0 + cos(a));
+      dorong = 0.5 * (d + sin(a) * uRad / 3.14159265);
+    }
+    w.x += uGel * uGx * dorong;
+    w.y *= 1.0 + uGel * uGy * f;
+    vFokus = uGel * f;
+    gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 
 const fragmentShader = `
   uniform sampler2D map;
   uniform vec2 uCover;
-  uniform float uHover, uOpen, uAlpha, uRedup, uVideo, uFokus;
+  uniform float uHover, uOpen, uAlpha, uRedup, uVideo, uDiam;
+  varying float vFokus;
   varying vec2 vUv;
   void main(){
     vec2 uv = (vUv - 0.5) * uCover + 0.5;
     vec4 c = texture2D(map, uv);
     if (uVideo > 0.5) c.rgb = mix(pow(c.rgb * 0.9478672986 + 0.0521327014, vec3(2.4)), c.rgb * 0.0773993808, vec3(lessThanEqual(c.rgb, vec3(0.04045))));
-    float warna = max(uHover, uOpen); // semua abu-abu, berwarna saat disorot atau dibuka
+    float warna = max(max(uHover, uOpen), smoothstep(0.02, 0.6, vFokus + uDiam));
     float abu = dot(c.rgb, vec3(0.299, 0.587, 0.114));
     vec3 rgb = mix(vec3(abu) * 0.22, c.rgb, warna);
     rgb = mix(rgb, vec3(abu) * 0.6, uRedup);
@@ -149,15 +159,14 @@ async function mulai() {
   const uTime = { value: 0 };
   const uVel = { value: 0 };
   const uAmp = { value: 0 };
-  const uW = { value: 1 };
 
   const buatMesh = (a) => {
     const mat = new THREE.ShaderMaterial({
       vertexShader, fragmentShader, transparent: true,
       uniforms: {
-        uTime, uVel, uAmp, uW,
+        uTime, uVel, uAmp,
         map: { value: a.tex }, uCover: { value: new THREE.Vector2(1, 1) },
-        uHover: { value: 0 }, uFokus: { value: 0 }, uOpen: { value: 0 }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: a.video ? 1 : 0 },
+        uHover: { value: 0 }, uGel: { value: 0 }, uRad: { value: SETEL.radiusFokus }, uJarak: { value: 1 }, uGx: { value: 0 }, uGy: { value: SETEL.besarTinggi }, uDiam: { value: SETEL.warnaDiam }, uOpen: { value: 0 }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: a.video ? 1 : 0 },
       },
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -169,19 +178,17 @@ async function mulai() {
   const item = KARYA.map((_, i) => {
     const a = aset[i];
     const { mesh, u } = buatMesh(a);
-    return { mesh, u, salinan: [], rasio: a.rasio, video: a.video, lihat: undefined, open: 0, masuk: tenang ? 1 : 0, x: 0, y: 0, w: 1, h: 1, lolos: pilih[2](KARYA[i]), s: pilih[2](KARYA[i]) ? 1 : 0 };
+    return { mesh, u, salinan: [], a: pilih[2](KARYA[i]) ? 1 : 0, ofs: 0, rasio: a.rasio, video: a.video, lihat: undefined, open: 0, masuk: tenang ? 1 : 0, x: 0, y: 0, w: 1, h: 1, lolos: pilih[2](KARYA[i]), s: pilih[2](KARYA[i]) ? 1 : 0 };
   });
 
   let W, H, lebar, tinggi, jarak, total, putar, batas;
   let T = 0; const kum = []; // jumlah dan posisi gambar yang tampil
-  let energi = 0, energiAntara = 0, arahOmbak = 0;
   let target = 0, posisi = 0, aktif = -1, hover = -1;
   const slide = { g: 0 };
   const petunjuk = root.querySelector(".p3d-petunjuk");
   const jepit = (v) => (putar ? v : THREE.MathUtils.clamp(v, -batas, batas));
   function resize() {
     W = innerWidth; H = innerHeight;
-    uW.value = W;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.position.z = H / 2 / Math.tan(THREE.MathUtils.degToRad(22.5));
@@ -213,16 +220,16 @@ async function mulai() {
   }
   const dasar = (i) => (putar ? kum[i] : kum[i] - T / 2) * jarak;
   const xStrip = (i) => (putar ? mod(dasar(i) - posisi + total / 2, total) - total / 2 : dasar(i) - posisi);
-  // Area fokus: hanya gambar di sekitar tengah (jarak < radiusFokus) yang membesar dan miring
-  function fokus(x) {
-    const E = energi;
-    const R = SETEL.radiusFokus, d = x / jarak;
-    if (Math.abs(d) >= R) return { x: x + Math.sign(d) * lebar * SETEL.besarLebar * E * R / 2, f: 0 };
-    const sudut = Math.PI * d / R;
-    return {
-      x: x + lebar * SETEL.besarLebar * E * 0.5 * (d + Math.sin(sudut) * R / Math.PI), // ruang agar tidak menumpuk
-      f: 0.5 * (1 + Math.cos(sudut)),
-    };
+  // Bentuk ombak (sama dengan vertex shader), dipakai untuk mendeteksi klik
+  function ombak(x, gel) {
+    const R = SETEL.radiusFokus, d = x / jarak, gx = lebar * SETEL.besarLebar * gel;
+    if (Math.abs(d) >= R) return { x: x + Math.sign(d) * gx * R / 2, f: 0 };
+    const a = Math.PI * d / R;
+    return { x: x + gx * 0.5 * (d + Math.sin(a) * R / Math.PI), f: 0.5 * (1 + Math.cos(a)) };
+  }
+  function kotakKartu(i, n, x, y, w, h, gel) {
+    const kiri = ombak(x - w / 2, gel).x, kanan = ombak(x + w / 2, gel).x;
+    return { i, n, x: (kiri + kanan) / 2, y, w: kanan - kiri, h: h * (1 + gel * SETEL.besarTinggi * ombak(x, gel).f) };
   }
   const daftarTampil = () => item.map((_, i) => i).filter((i) => item[i].lolos);
 
@@ -453,17 +460,34 @@ async function mulai() {
     tuju = ke;
     gsap.to(roda, { p: ke, duration: tenang ? 0 : lama, ease: "power3.inOut", overwrite: true, onUpdate: susunMenu, onComplete: susunMenu });
   }
+  let saringTl = null, pindahKategori = false, salinAlpha = 1;
   function saring() {
     const i = putarMod(Math.round(tuju), K);
     if (FILTER[i] === pilih || aktif >= 0) return;
     pilih = FILTER[i];
     history.replaceState(history.state, "", "?k=" + pilih[0]);
     item.forEach((it, j) => (it.lolos = pilih[2](KARYA[j])));
-    let jangkar = -1; // anggota yang paling dekat dengan tengah layar
-    item.forEach((it, j) => { if (it.lolos && (jangkar < 0 || Math.abs(xStrip(j)) < Math.abs(xStrip(jangkar)))) jangkar = j; });
-    const awal = item[jangkar].s > 0.5 ? xStrip(jangkar) : 0, jalan = { t: 0 }, dari = posisi;
-    item.forEach((it) => gsap.to(it, { s: it.lolos ? 1 : 0, duration: tenang ? 0 : 1.15, ease: "power3.inOut", overwrite: "auto" }));
-    gsap.to(jalan, { t: 1, duration: tenang ? 0 : 1.15, ease: "power3.inOut", overwrite: true, onUpdate: () => { ukurBaris(); target = posisi = putar ? dasar(jangkar) - awal * (1 - jalan.t) : dari * (1 - jalan.t); } });
+    saringTl?.kill();
+    pindahKategori = true;
+    const t = (d) => (tenang ? 0 : d), jalan = { t: 0 }, alfa = { v: salinAlpha };
+    const rapatkan = () => {
+      const lama = item.map((it, j) => (it.s > 0.5 ? xStrip(j) + it.ofs : null));
+      let jangkar = -1; // karya yang tetap tampil dan paling dekat dengan tengah
+      item.forEach((it, j) => { if (it.lolos && lama[j] !== null && (jangkar < 0 || Math.abs(lama[j]) < Math.abs(lama[jangkar]))) jangkar = j; });
+      item.forEach((it) => (it.s = it.lolos ? 1 : 0));
+      ukurBaris();
+      const titik = jangkar >= 0 ? jangkar : item.findIndex((it) => it.lolos);
+      target = posisi = putar ? dasar(titik) : 0;
+      item.forEach((it, j) => (it.ofs = it.lolos && lama[j] !== null ? lama[j] - xStrip(j) : 0));
+      const awal = item.map((it) => it.ofs);
+      gsap.to(jalan, { t: 1, duration: t(0.9), ease: "power3.inOut", onUpdate: () => item.forEach((it, j) => (it.ofs = awal[j] * (1 - jalan.t))) });
+    };
+    saringTl = gsap.timeline({ onComplete: () => (pindahKategori = false) });
+    item.forEach((it) => { gsap.killTweensOf(it, "a"); if (!it.lolos) saringTl.to(it, { a: 0, duration: t(0.4), ease: "power2.inOut" }, 0); });
+    saringTl.to(alfa, { v: 0, duration: t(0.4), ease: "power2.inOut", onUpdate: () => (salinAlpha = alfa.v) }, 0);
+    saringTl.add(rapatkan, t(0.42));
+    item.forEach((it) => { if (it.lolos) saringTl.to(it, { a: 1, duration: t(0.6), ease: "power2.inOut" }, t(0.9)); });
+    saringTl.to(alfa, { v: 1, duration: t(0.6), ease: "power2.inOut", onUpdate: () => (salinAlpha = alfa.v) }, t(1.3));
   }
   const langkahMenu = (arah) => { if (aktif >= 0) return; geserMenu(Math.round(tuju) + arah); saring(); };
   tab.forEach((t, j) => (t.onclick = () => { if (!baruSeret) langkahMenu(Math.round(putarMod(j - tuju + M / 2, M) - M / 2)); }));
@@ -527,10 +551,9 @@ async function mulai() {
     if (diInfo(e)) return;
     e.preventDefault();
     if (aktif >= 0) return tutup();
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    // scroll ke bawah = galeri bergerak ke kanan, ke atas = ke kiri
-    const arah = d === e.deltaY ? -1 : 1; // geser samping trackpad tetap searah jari
-    target = jepit(target + arah * d * (e.deltaMode === 1 ? 30 : 1));
+    // scroll ke bawah = gambar bergerak ke kanan, ke atas = ke kiri
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY * SETEL.kuatScroll;
+    target = jepit(target + d * (e.deltaMode === 1 ? 30 : 1));
   }, { passive: false });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") tutup();
@@ -546,6 +569,7 @@ async function mulai() {
     gsap.from("#logo", { x: -100, opacity: 0, duration: 1.5, ease: "power4.out" });
   }
 
+  let gel = 0, lajuGel = 0;
   let waktuLalu = 0, antara = posisi, keluaran = posisi, velAntara = 0;
   let sudahMemberiTandaSiap = false;
   renderer.setAnimationLoop((ms) => {
@@ -560,14 +584,18 @@ async function mulai() {
     posisi += (antara - posisi) * h;
     keluaran = posisi;
 
-    // Kekuatan ombak mengikuti kecepatan scroll; naik dan surut bertahap
-    const laju = tenang ? 0 : (posisi - sebelum) / dt;
-    const mentah = 1 - Math.exp(-Math.abs(laju) / SETEL.ombakPeka);
-    energiAntara += (mentah - energiAntara) * (1 - Math.pow(mentah > energiAntara ? 0.88 : 0.95, dt));
-    energi += (energiAntara - energi) * (1 - Math.pow(0.85, dt));
-    arahOmbak += (THREE.MathUtils.clamp(laju / 30, -1, 1) - arahOmbak) * (1 - Math.pow(0.93, dt));
-    uVel.value = arahOmbak;
+    // Respon kelengkungan terhadap kecepatan scroll (0.08 biar pulihnya mulus)
+    const hv = 1 - Math.pow(0.9, dt);
+    velAntara += ((tenang ? 0 : THREE.MathUtils.clamp((posisi - sebelum) / dt, -45, 45)) - velAntara) * hv;
+    uVel.value += (velAntara - uVel.value) * hv;
     uTime.value = ms / 1000;
+    // makin sering/cepat scroll, makin tinggi ombaknya; diam = rata (pegas tanpa pantulan)
+    const tujuanGel = tenang || pindahKategori ? 0 : 1 - Math.exp(-Math.abs(velAntara) / SETEL.peka);
+    const detik = dt / 60, k = tujuanGel > gel ? SETEL.naik : SETEL.turun;
+    lajuGel += (k * k * (tujuanGel - gel) - 2 * k * lajuGel) * detik;
+    gel = Math.min(1, Math.max(0, gel + lajuGel * detik));
+    uAmp.value = 0;
+    //uAmp.value = tenang ? 0 : Math.min(H * 0.05, 48);
 
     const adaDetail = item.reduce((m, it) => Math.max(m, it.open), 0);
 
@@ -590,20 +618,20 @@ async function mulai() {
 
     ukurBaris();
     kotak = [];
-    uAmp.value = camera.position.z * SETEL.ombakTinggi * energi * (1 - adaDetail); // rata saat diam dan saat preview
     const nSalin = putar && total > 1 ? Math.ceil((W / 2 + lebar * 3) / total) : 0;
     item.forEach((it, i) => {
       const o = it.open;
       const besar = kotakBesar(it);
       const mix = THREE.MathUtils.lerp;
       const geser = mix(xBaris(i, c0), xBaris(i, c1), pecahan);
-      const strip = xStrip(i), fk = fokus(strip);
-      const lebarKartu = (f) => lebar * (1 + SETEL.besarLebar * f * energi);
-      const tinggiKartu = (f) => tinggi * (1 + SETEL.besarTinggi * f * energi + it.u.uHover.value * SETEL.hoverNaik);
-      it.w = mix(lebarKartu(fk.f), tinggiBaris * it.rasio, o) * it.s;
-      it.h = mix(tinggiKartu(fk.f), tinggiBaris, o) * it.s;
-      it.mesh.visible = it.s > 0.01;
-      it.x = mix(fk.x, besar.x + geser, o);
+      const strip = xStrip(i) + it.ofs, gelIni = gel * (1 - o);
+      it.w = mix(lebar, tinggiBaris * it.rasio, o);
+      it.h = mix(tinggi * (1 + it.u.uHover.value * SETEL.hoverNaik), tinggiBaris, o);
+      it.mesh.visible = it.a > 0.01;
+      it.x = mix(strip, besar.x + geser, o);
+      it.u.uGel.value = gelIni;
+      it.u.uJarak.value = jarak;
+      it.u.uGx.value = lebar * SETEL.besarLebar;
       it.y = mix(0, besar.y, o) - (1 - it.masuk) * H;
       it.mesh.scale.set(it.w, it.h, 1);
       it.mesh.position.set(it.x, it.y, o * 2);
@@ -624,26 +652,27 @@ async function mulai() {
       it.u.uHover.value += ((i === hover && salinanSorot < 0 && aktif < 0 ? 1 : 0) - it.u.uHover.value) * 0.1;
       const jauh = Math.min(1, Math.abs(putar ? mod(i - slide.g + N / 2, N) - N / 2 : i - slide.g));
       it.u.uRedup.value = o * jauh;
-      it.u.uAlpha.value = 1 - 0.4 * adaDetail * jauh;
-      it.u.uFokus.value = fk.f;
-      if (it.mesh.visible) kotak.push({ i, n: -1, x: it.x, y: it.y, w: it.w, h: it.h });
+      it.u.uAlpha.value = (1 - 0.4 * adaDetail * jauh) * it.a;
+      if (it.lolos && it.mesh.visible) kotak.push(kotakKartu(i, -1, it.x, it.y, it.w, it.h, gelIni));
 
       // salinan di kiri dan kanan agar deretan rapat tetap tersambung tanpa ujung
       while (it.salinan.length < nSalin * 2) it.salinan.push(buatMesh(aset[i]));
       it.salinan.forEach((c, n) => {
         const m = (Math.floor(n / 2) + 1) * (n % 2 ? -1 : 1);
-        const g = fokus(strip + m * total);
-        const w = lebarKartu(g.f) * it.s, h = tinggi * (1 + SETEL.besarTinggi * g.f * energi + c.u.uHover.value * SETEL.hoverNaik) * it.s, y = -(1 - it.masuk) * H;
-        c.mesh.visible = n < nSalin * 2 && it.s > 0.01 && adaDetail < 0.99 && Math.abs(g.x) - w / 2 < W / 2;
+        const x = strip + m * total;
+        const h = tinggi * (1 + c.u.uHover.value * SETEL.hoverNaik), y = -(1 - it.masuk) * H;
+        c.mesh.visible = n < nSalin * 2 && it.a * salinAlpha > 0.01 && adaDetail < 0.99 && Math.abs(ombak(x, gel).x) - lebar < W / 2;
         if (!c.mesh.visible) return;
-        c.mesh.scale.set(w, h, 1);
-        c.mesh.position.set(g.x, y, 0);
-        const r = w / h;
+        c.mesh.scale.set(lebar, h, 1);
+        c.mesh.position.set(x, y, 0);
+        const r = lebar / h;
         c.u.uCover.value.set(Math.min(1, r / it.rasio), Math.min(1, it.rasio / r));
-        c.u.uFokus.value = g.f;
+        c.u.uGel.value = gel;
+        c.u.uJarak.value = jarak;
+        c.u.uGx.value = lebar * SETEL.besarLebar;
         c.u.uHover.value += ((i === hover && salinanSorot === n && aktif < 0 ? 1 : 0) - c.u.uHover.value) * 0.1;
-        c.u.uAlpha.value = 1 - adaDetail;
-        kotak.push({ i, n, x: g.x, y, w, h });
+        c.u.uAlpha.value = (1 - adaDetail) * it.a * salinAlpha;
+        if (it.lolos) kotak.push(kotakKartu(i, n, x, y, lebar, h, gel));
       });
     });
     renderer.render(scene, camera);

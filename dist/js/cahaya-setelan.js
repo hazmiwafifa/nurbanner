@@ -1,6 +1,8 @@
 // SEMUA SETELAN CAHAYA. Ubah angka/warna, simpan, lalu muat ulang (Ctrl+F5).
 window.CAHAYA = {
   volume: { jumlah: 1, ukuran: 1, terang: 1 }, // PENGALI semua butiran: 2 = dua kali, 0.5 = setengah
+  // DETAK JANTUNG: dipakai garis cahaya, bulatan biru, dan garis tengah sekaligus
+  denyut: { periode: 2 },  // detik per satu detak (dug-dug)
   sedot: { mulai: 0.3, transisi: 0.3 }, // bagian jalur tempat arus mulai menyempit (0..1)
   distorsiGambar: { kuat: 0.00006, maks: 0.14 }, // 0 = gambar tidak terdistorsi
   scrollHalus: 0.45,       // detik; makin besar makin pelan dan lembut saat scroll
@@ -74,6 +76,7 @@ window.CAHAYA = {
     warna: ["#2f7dff", "#4d8dff", "#5fb6ff", "#3a8bff", "#ff2f48"], // pendar: 4 biru + 1 merah = 80% : 20%
     inti: { tebal: 0.3, terang: 0.45 }, // garis putih di tengah serat (sebelumnya 0.75 dan 0.75)
     warnaPendar: "#5fb6ff",
+    bayangan: { warna: "#1f6bff", terang: 0.2, denyut: 0.28 }, // glow biru di belakang arus
     ujung: ["#2f7dff", "#ffffff"], // bola kecil di ujung tiap garis: biru dan putih saja
     jumlah: 360, jumlahHp: 150, // serat per arus di hero
     lebar: 48,             // lebar arus di bagian atas (px), menyempit ke bola
@@ -91,4 +94,10 @@ window.CAHAYA = {
     hisapAwal: 0.05,       // kecepatan awal setelah tersedot
     tarik: 0,            // tambahan memanjang saat terseret
   },
+};
+// Kurva detak (0..1) untuk fase p (0..1): dug kuat, lalu dug kedua yang lebih lembut
+window.DENYUT = (p) => {
+  const halus = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * v * (v * (v * 6 - 15) + 10); };
+  const pukul = (awal, naik, turun) => (p < awal ? 0 : p < awal + naik ? halus((p - awal) / naik) : 1 - halus((p - awal - naik) / turun));
+  return Math.max(pukul(0, 0.14, 0.36), 0.6 * pukul(0.24, 0.13, 0.5));
 };

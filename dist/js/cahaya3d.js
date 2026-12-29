@@ -15,7 +15,7 @@
     document.body.appendChild(c);
     return c.getContext("2d");
   }
-  const byg = kanvas("cahaya-bayang", 40, "normal"), blk = kanvas("cahaya-belakang", 41), dpn = kanvas("cahaya-depan", 42, "normal");
+  const byg = kanvas("cahaya-bayang", 40, "screen"), blk = kanvas("cahaya-belakang", 41), dpn = kanvas("cahaya-depan", 42, "normal");
   let ctx = blk;
   const prt = kanvas("cahaya-porto", 41), buram = kanvas("cahaya-porto-buram", 41);
   const bentukMask = "radial-gradient(ellipse 62% 66% at 50% 46%, ";
@@ -24,7 +24,7 @@
   pakaiMask(buram, bentukMask + "transparent 48%, #000 92%)");
   buram.canvas.style.filter = "blur(9px)";
   byg.canvas.style.filter = "blur(16px)";
-  let W, H, laju = 0;
+  let W, H, laju = 0, denyut = 0;
   function resize() {
     W = innerWidth; H = innerHeight;
     const d = Math.min(devicePixelRatio || 1, hp() ? 1.25 : 1.5);
@@ -200,11 +200,15 @@
       for (let i = 1; i < 239; i++) t[i] = [0, 1].map((k) => (t[i - 1][k] + 2 * t[i][k] + t[i + 1][k]) / 4);
     daftarArus.push(t);
     if (F.debu) debu(t, lebar, benih); // butiran diam (mati secara default)
-    byg.lineCap = byg.lineJoin = "round"; // bayangan lembut di bawah arus (satu garis utuh)
-    byg.strokeStyle = `rgba(1,4,28,${0.22 * alfa})`; byg.lineWidth = lebar * 1.3;
-    byg.beginPath();
-    for (let i = dekat ? 0 : 50; i < 225; i += 3) byg.lineTo(t[i][0], t[i][1] + 14);
-    byg.stroke();
+    byg.lineCap = byg.lineJoin = "round"; // glow biru di belakang arus: lapis lebar + lapis rapat
+    const G0 = F.bayangan, kuat = (G0.terang + G0.denyut * denyut) * alfa;
+    for (const [tebal, bagian] of [[1.5, 0.55], [0.55, 1]]) {
+      byg.strokeStyle = `rgba(${rgb(G0.warna)},${kuat * bagian})`; byg.lineWidth = lebar * tebal;
+      byg.beginPath();
+      for (let i = dekat ? 0 : 50; i < 225; i += 3) byg.lineTo(t[i][0], t[i][1]);
+      byg.stroke();
+    }
+    alfa *= 0.82 + 0.3 * denyut; // serat ikut berdetak
     const skala = ctx.getTransform().a;
     const gores = (img, p, sisi, panjang, tinggi, a) => { // p[2], p[3] = tegak lurus arah arus
       if (a <= 0.01) return;
@@ -454,6 +458,7 @@
     sx += (mx - sx) * lembut; sy += (my - sy) * lembut;
     const geser = 0; // butiran menempel pada halaman, tidak terguncang saat scroll
     const waktu = tenang ? 8 : ms / 1000;
+    denyut = tenang ? 0.4 : window.DENYUT((ms / 1000 / S.denyut.periode) % 1);
     daftarArus = [];
     byg.clearRect(0, 0, W, H);
     for (const x of [prt, buram]) x.clearRect(0, 0, W, H);
