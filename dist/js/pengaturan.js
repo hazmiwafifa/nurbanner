@@ -5,9 +5,9 @@ export const SETEL = {
   sela: 8,            // jarak antar gambar di komputer (px)
   selaHp: 5,          // sama, untuk HP
   radiusFokus: 2,     // jangkauan area fokus (2 = hanya 3-4 gambar tengah)
-  besarLebar: 0.9,    // tambahan lebar gambar tengah (0.9 = 90%)
-  besarTinggi: 0.3,   // tambahan tinggi gambar tengah
-  ombakTinggi: 0.16,  // tinggi ombak maksimum (bagian dari tinggi layar)
+  besarLebar: 0,        // tambahan lebar gambar tengah (0.9 = 90%)
+  besarTinggi: 0,     // tambahan tinggi gambar tengah
+  ombakTinggi: 0.18,  // kecembungan maksimum (0.18 = tengah membesar kira-kira 22%)
   ombakPeka: 22,      // makin kecil, ombak makin cepat membesar
   tinggiLayar: 0.44,  // tinggi gambar samping di komputer (0.44 = 44% layar)
   tinggiHp: 0.38,     // tinggi gambar samping di HP

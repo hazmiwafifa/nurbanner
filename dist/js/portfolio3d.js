@@ -1,4 +1,4 @@
-import { SETEL } from "./pengaturan.js?v=39";
+import { SETEL } from "./pengaturan.js?v=40";
 import { TOKO } from "./toko.js";
 // Galeri portfolio 3D bergelombang (Three.js)
 import * as THREE from "three";
@@ -67,8 +67,8 @@ const vertexShader = `
     vUv = uv;
     vec4 p = modelMatrix * vec4(position, 1.0);
     // ombak dihitung dari posisi di layar, jadi menyambung mulus antar kartu
-    float x = p.x / uW - uVel * 0.08;
-    p.z += uAmp * exp(-x * x * 9.0) * cos(x * 9.0);
+    float x = p.x / uW; // -0.5 = tepi kiri layar, 0.5 = tepi kanan
+    p.z += uAmp * max(1.0 - 2.6 * x * x, 0.0); // satu cembung lebar, tanpa riak
     gl_Position = projectionMatrix * viewMatrix * p;
   }`;
 
@@ -590,7 +590,7 @@ async function mulai() {
 
     ukurBaris();
     kotak = [];
-    uAmp.value = H * SETEL.ombakTinggi * energi * (1 - adaDetail); // rata saat diam dan saat preview
+    uAmp.value = camera.position.z * SETEL.ombakTinggi * energi * (1 - adaDetail); // rata saat diam dan saat preview
     const nSalin = putar && total > 1 ? Math.ceil((W / 2 + lebar * 3) / total) : 0;
     item.forEach((it, i) => {
       const o = it.open;
