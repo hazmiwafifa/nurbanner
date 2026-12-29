@@ -1,0 +1,40 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>
+      // Tutup layar sejak gambar pertama saat datang dari halaman lain, agar tidak berkedip
+      if (sessionStorage.getItem("nurTransitionArrival") === "1") {
+        document.documentElement.classList.add("page-arriving");
+        setTimeout(() => document.documentElement.classList.remove("page-arriving"), 6000);
+      }
+    </script>
+    <style>
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+      html.page-arriving::before { content: ""; position: fixed; inset: 0; z-index: 1000000; background: radial-gradient(circle, #fff 12%, #c4ecfb 30%, #7fd4f2 52%, #1e5fbf 100%); }
+    </style><title>Cara pesan - NUR BANNER</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="dist/css/glow.css?v=31"><link rel="stylesheet" href="dist/css/panel.css"><link rel="stylesheet" href="dist/css/tombol.css?v=31"><body class="halaman-glow">
+<div id="light-transition"></div>
+<div class="atas"><img src="dist/Image/logonur.png" alt="Nur Banner"><a class="pil" href="portfolio.html">← Kembali ke Portofolio</a></div>
+<header><small>PROSES ORDER • 4 LANGKAH MUDAH</small><h1>Cara Pesan</h1><p>Wujudkan ide dan kebutuhan visual Anda dalam empat langkah sederhana</p></header>
+<ol class="alur"><li class="kaca"><b>01</b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16h30v24H6zM15 16v-6h12v6M6 26h30M37 26a9 9 0 1 0 .1 0M37 40V30M33 34l4-4 4 4"/></svg><h2>Kirim Desain atau Ide Anda</h2><p>Kirimkan file desain, sketsa, atau ide konsep yang ingin Anda wujudkan melalui kontak kami.</p></li><li class="kaca"><b>02</b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 8h38v27H4zM4 15h38M17 42h14M24 35v7M10 21h12v8H10zM27 21h9M36 27a8 8 0 1 0 .1 0M32 35l3 3 6-6"/></svg><h2>Cek Desain Bersama</h2><p>Tinjau dan diskusikan draf desain bersama tim kreatif kami hingga sesuai dengan visi Anda.</p></li><li class="kaca"><b>03</b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 16V5h20v11M6 16h36v18H6zM12 26h24v17H12zM15 40l7-8 5 5 4-4 4 7M36 21h2"/></svg><h2>Kami Cetak</h2><p>Proses produksi cetak dengan mesin berteknologi tinggi untuk hasil tajam dan berkualitas.</p></li><li class="kaca"><b>04</b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14l17-8 17 8-17 8zM5 14v20l17 9V22M39 14v10M14 10l17 8M28 29h15v14H28zM33 29v6h5v-6"/></svg><h2>Ambil di Toko atau Dikirim</h2><p>Pesanan selesai dapat diambil langsung di workshop kami atau dikirim aman ke alamat Anda.</p></li></ol>
+<section id="info" class="info kaca"><h2>Informasi Operasional</h2></section>
+<section id="hitung" class="kartu" hidden><h2>Perkiraan harga</h2>
+<label>Bahan<select id="bahan"></select></label><label>Lebar (cm)<input id="l" type="number" min="1" value="100"></label><label>Tinggi (cm)<input id="t" type="number" min="1" value="100"></label><label>Jumlah<input id="n" type="number" min="1" value="1"></label>
+<p id="hasil" role="status"></p></section>
+<script type="module">
+import { TOKO } from "./dist/js/toko.js";
+const rp = (v) => "Rp" + Math.round(v).toLocaleString("id-ID");
+const info = document.getElementById("info");
+const IKON = {"Alamat": "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15", "Jam Buka": "M12 3a9 9 0 1 0 .1 0M12 7v5l3 2", "Waktu Pengerjaan": "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"};
+const baris = (label, teks, href) => { if (!teks) return; const d = document.createElement("div"), b = document.createElement("b"), el = document.createElement(href ? "a" : "span"); b.textContent = label + ":"; el.textContent = teks; if (href) Object.assign(el, { href, target: "_blank", rel: "noopener" }); const t = document.createElement("span"); t.append(b, el); d.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[label]}"/></svg>`; d.append(t); info.append(d); };
+baris("Alamat", TOKO.alamat, TOKO.peta);
+baris("Jam Buka", TOKO.jamBuka);
+baris("Waktu Pengerjaan", TOKO.estimasi);
+if (TOKO.wa) info.append(Object.assign(document.createElement("a"), { className: "pil wa", textContent: "Pesan Sekarang (WhatsApp) →", href: `https://wa.me/${TOKO.wa}?text=${encodeURIComponent("Halo NUR BANNER, saya mau pesan.")}`, target: "_blank", rel: "noopener" }));
+if (TOKO.bahan.length) {
+  const el = (id) => document.getElementById(id);
+  el("hitung").hidden = false;
+  TOKO.bahan.forEach((b) => el("bahan").add(new Option(`${b.nama} (${rp(b.harga)}/m²)`, b.harga)));
+  const hitung = () => (el("hasil").textContent = "Perkiraan: " + rp((el("l").value * el("t").value / 10000) * el("n").value * el("bahan").value) + ". Harga pasti dikonfirmasi toko.");
+  el("hitung").oninput = hitung; hitung();
+}
+</script>
+<script src="dist/js/glow.js"></script><script src="dist/js/transisi.js"></script><script src="dist/js/vendor/gsap.min.js"></script><script src="dist/js/aurora.js"></script><script type="module" src="dist/js/latar.js"></script><script src="dist/js/gerak.js?v=31"></script></body></html>

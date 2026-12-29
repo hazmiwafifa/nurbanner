@@ -1,0 +1,17 @@
+/* WARNA TOMBOL: cukup ubah di sini */
+:root{
+  --tombol-latar:#fffc; --tombol-teks:#000c; --tombol-garis:#fff;
+  --tombol-teks-hover:#fff; --tombol-garis-hover:#049dd9; --tombol-bayang:#0c5dffcc;
+  --kilat-1:#bae6ff; --kilat-2:#0c5dffcc; --kilat-3:#0903a6cc;
+}
+/* tombol gaya "View Portfolio" */
+.halaman-glow .pil,.halaman-glow .pil.btn-glow,.pil.cara-pesan{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;gap:8px;border:2px solid var(--tombol-garis);border-radius:99px;background:var(--tombol-latar);color:var(--tombol-teks)!important;padding:12px 20px;font-weight:600;box-shadow:none;transition:box-shadow .3s,border-color .3s,color .3s}
+.halaman-glow .pil:hover,.halaman-glow .pil:focus-visible,.pil.cara-pesan:hover,.pil.cara-pesan:focus-visible{background:var(--tombol-latar);color:var(--tombol-teks-hover)!important;border-color:var(--tombol-garis-hover);box-shadow:0 14px 36px var(--tombol-bayang)}
+.kilat{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;transform:scale(0)}
+.kilat::before{content:"";position:absolute;left:0;top:0;width:170%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(at 50% 75%,var(--kilat-1),var(--kilat-2),var(--kilat-3) 98%)}
+/* tombol WhatsApp di Cara pesan: lingkaran sorot putih ke hijau */
+.halaman-glow .pil.wa:hover,.halaman-glow .pil.wa:focus-visible{color:#053d1c!important;border-color:#25d366;box-shadow:0 14px 36px #25d366cc}
+.pil.wa .kilat::before{background:radial-gradient(circle,#fff 7%,#dcf8c6 17%,#25d366 42%,#128c7e 70%)}
+
+.pil.cara-pesan{font:600 15px Montserrat,sans-serif;text-decoration:none}
+.pil.cara-pesan svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

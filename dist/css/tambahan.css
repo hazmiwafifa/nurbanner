@@ -1,0 +1,264 @@
+/* ===== Tambahan: loader, gradasi bergerak, portfolio 3D ===== */
+
+/* Sembunyikan galeri HTML lama secara permanen */
+#Hero,
+#gallery {
+  display: none !important;
+}
+
+/* Gradasi biru-merah: mode "screen" hanya menerangi area gelap, area putih tetap putih */
+#aurora {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 40;
+  mix-blend-mode: screen;
+  filter: blur(40px);
+  transform: scale(1.15);
+  pointer-events: none;
+}
+
+/* ---------- Loader ---------- */
+html.is-loading, html.is-loading body { overflow: hidden; }
+#nb-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  /* pengaman: kalau skrip gagal dimuat, loader tetap hilang */
+  animation: nb-failsafe 0s linear 12s forwards;
+}
+@keyframes nb-failsafe { to { visibility: hidden; } }
+#nb-loader .nb-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: #000514;
+}
+#nb-loader .nb-atas { top: 0; }
+#nb-loader .nb-bawah { bottom: 0; }
+#nb-logo {
+  position: relative;
+  width: min(62vw, 420px);
+  overflow: visible;
+}
+#nb-beam {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: linear-gradient(90deg, transparent, #2b5bff 25%, #eaf6ff 50%, #ff2b4a 75%, transparent);
+  box-shadow: 0 0 30px 8px rgba(101, 221, 255, 0.55);
+  opacity: 0;
+  transform: scaleX(0);
+}
+#nb-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #fff 0%, #8fdcff 22%, rgba(0, 53, 228, 0.55) 48%, rgba(229, 49, 34, 0.25) 66%, transparent 80%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Portfolio 3D ---------- */
+body.p3d-aktif { overflow: hidden; height: 100vh; }
+body.p3d-aktif #Hero { display: none; }
+body.p3d-aktif #head { position: relative; z-index: 30; width: max-content; }
+#p3d {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  color: #f6f6f6;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  visibility: hidden;
+}
+body.p3d-aktif #p3d { visibility: visible; }
+#p3d.geser { cursor: grabbing; }
+#p3d.tunjuk { cursor: pointer; }
+#p3d canvas { display: block; width: 100%; height: 100%; }
+.p3d-petunjuk, .p3d-judul-hover {
+  position: absolute;
+  bottom: 28px;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.p3d-petunjuk { left: 36px; opacity: 0.45; }
+.p3d-judul-hover { right: 36px; }
+#p3d.detail .p3d-petunjuk, #p3d.detail .p3d-judul-hover { opacity: 0; }
+
+.p3d-info {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(40vw, 460px);
+  padding: 0 44px 0 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: auto;
+  user-select: text;
+  visibility: hidden;
+}
+.p3d-info h2 { font-size: clamp(1.5rem, 3vw, 2.6rem); font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+.p3d-info .p3d-klien { color: #65ddff; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 12px; }
+.p3d-info .p3d-teks { margin-top: 16px; font-size: 0.9rem; font-weight: 300; line-height: 1.7; color: rgba(211, 237, 255, 0.85); }
+.p3d-info dl { margin-top: 24px; border-top: 1px solid rgba(178, 224, 255, 0.2); font-size: 0.8rem; }
+.p3d-info dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(178, 224, 255, 0.2); }
+.p3d-info dt { opacity: 0.55; }
+.p3d-info dd { text-align: right; font-weight: 600; }
+.p3d-nav { display: flex; gap: 10px; margin-top: 26px; }
+.p3d-nav button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid rgba(246, 246, 246, 0.35);
+  border-radius: 999px;
+  padding: 0;
+  color: #f6f6f6;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 7px rgba(94, 182, 255, 0.55), 0 0 18px rgba(0, 17, 95, 0.35);
+  cursor: pointer;
+  isolation: isolate;
+  transition: color 0.3s;
+}
+.p3d-nav-flair {
+  position: absolute;
+  z-index: 0;
+  inset: -30%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5eb6ff 40%, #00115f);
+  pointer-events: none;
+  transform: scale(0);
+}
+.p3d-nav button svg {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+.p3d-nav button svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.p3d-nav button svg .p3d-icon-target {
+  visibility: hidden;
+}
+.p3d-nav button:hover, .p3d-nav button:focus-visible {
+  color: #fff;
+  border-color: rgba(246, 246, 246, 0.72);
+  background: rgba(255, 255, 255, 0.1);
+}
+.p3d-nav button:focus-visible {
+  outline: 2px solid #e53122;
+  outline-offset: 3px;
+}
+
+/* daftar tombol untuk keyboard / pembaca layar */
+.p3d-daftar button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.p3d-daftar button:focus-visible { width: auto; height: auto; clip-path: none; left: 36px; bottom: 56px; padding: 6px 12px; background: #0035e4; border-radius: 999px; }
+
+@media (max-width: 767px) {
+  .p3d-info {
+    top: auto;
+    width: 100%;
+    height: 50vh;
+    padding: 8px 24px 24px;
+    justify-content: flex-start;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .p3d-info .p3d-teks { margin-top: 8px; font-size: 0.82rem; }
+  .p3d-info dl { margin-top: 12px; }
+  .p3d-info dl div { padding: 6px 0; }
+  .p3d-nav { margin-top: 14px; }
+  .p3d-judul-hover { display: none; }
+}
+
+
+/* panel deskripsi bisa discroll */
+.p3d-info { justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; padding-block: 90px 32px; scrollbar-width: thin; }
+.p3d-info > * { flex-shrink: 0; }
+.p3d-info .p3d-teks { white-space: pre-line; }
+@media (min-width: 768px) { .p3d-info { padding-left: 40px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.78) 18%); } }
+@media (max-width: 767px) { .p3d-info { padding-block: 8px 24px; justify-content: flex-start; } }
+/* tombol gaya "lihat portofolio", warna mengikuti karya */
+.p3d-nav { flex-wrap: wrap; padding: 6px 0 14px; }
+.p3d-nav button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 46px; padding: 0 16px; border: 0; background: rgba(255,255,255,.85); color: #111; font-weight: 600; transition: box-shadow .3s, color .15s; }
+.p3d-nav button:hover, .p3d-nav button:focus-visible { background: rgba(255,255,255,.85); color: #fff; box-shadow: 0 10px 30px var(--aksen); }
+.p3d-label { position: relative; z-index: 1; }
+.p3d-nav-flair { inset: 0; border-radius: 0; background: none; transform-origin: var(--x, 50%) var(--y, 50%); }
+.p3d-nav-flair::before { content: ""; position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 300px; height: 300px; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle, var(--aksen) 30%, color-mix(in srgb, var(--aksen), #000 45%) 70%); }
+
+.p3d-nav button { justify-content: center; width: 40px; height: 40px; padding: 0; }
+.p3d-nav button svg { width: 18px; height: 18px; }
+.p3d-pesan { display: block; margin-top: 18px; padding: 12px; display: flex; }
+.p3d-pesan[hidden] { display: none; }
+.p3d-filter, .p3d-hitung { position: absolute; z-index: 3; top: 76px; left: 50%; translate: -50% 0; transition: opacity .3s, visibility .3s; }
+.p3d-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: 94vw; }
+.p3d-hitung { top: 20px; visibility: hidden; opacity: 0; color: #fff; text-align: center; }
+.detail .p3d-filter { visibility: hidden; opacity: 0; }
+.detail .p3d-hitung { visibility: visible; opacity: 1; }
+.p3d-hitung div { display: flex; align-items: center; justify-content: center; max-width: 80vw; }
+:root { --halus: cubic-bezier(.65, 0, .35, 1); }
+.p3d-hitung button { position: relative; display: grid; place-items: center; width: 9px; min-width: 3px; height: 22px; margin: 0; cursor: pointer; transition: width .6s var(--halus), margin .6s var(--halus); }
+.p3d-hitung i { width: 1px; height: 14px; border: 0 solid #fff; background: #fff; opacity: .45; transition: all .6s var(--halus); }
+.p3d-hitung button:hover i, .p3d-hitung button:focus-visible i { opacity: 1; height: 20px; }
+.p3d-hitung .kini { width: 28px; margin: 0 30px; flex-shrink: 0; }
+.p3d-hitung .kini i { width: 28px; height: 16px; border-width: 1px; border-radius: 2px; background: transparent; opacity: 1; }
+.p3d-hitung button::before, .p3d-hitung button::after { position: absolute; top: 4px; font: 600 12px/14px sans-serif; content: attr(data-n); right: calc(100% + 8px); opacity: 0; translate: 0 8px; pointer-events: none; transition: opacity .4s var(--halus), translate .4s var(--halus); }
+.p3d-hitung button::after { content: attr(data-total); right: auto; left: calc(100% + 8px); }
+.p3d-hitung .kini::before, .p3d-hitung .kini::after { opacity: 1; translate: 0 0; transition-delay: .2s; }
+.p3d-hitung p { font-size: .72rem; opacity: .7; margin-top: 4px; }
+
+/* gerak halus untuk tombol dan tautan */
+.p3d-pesan-lama { transition: background-color .35s var(--halus), color .35s var(--halus), translate .35s var(--halus), scale .2s var(--halus); }
+.p3d-filter a:hover, .p3d-pesan:hover { translate: 0 -2px; }
+.p3d-filter a:active, .p3d-pesan:active, .p3d-nav button:active { scale: .94; }
+@media (prefers-reduced-motion: reduce) { .p3d-hitung *, .p3d-hitung button, .p3d-filter a { transition: none; } }
+
+/* garis penunjuk: morph dari tengah, memanjang ke kiri dan kanan */
+.p3d-hitung i { position: absolute; left: 50%; top: 3px; translate: -50% 0; transition: width .7s var(--halus) .15s, height .7s var(--halus) .15s, background-color .4s, border-width .4s, opacity .4s; }
+.p3d-hitung .kini i { top: 3px; }
+
+/* aurora tiap section */
+#services, #contact { --a1: rgba(31,111,229,.8); --a2: rgba(34,224,240,.18); --a3: rgba(229,49,34,.14); }
+#services, #contact { --a1: rgba(125,211,252,.8); --a2: rgba(186,230,253,.45); --a3: rgba(147,197,253,.28); }
+:is(#home, #about, #portfolio, #clients, #services, #contact)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(45% 55% at 25% 30%, var(--a1), transparent), radial-gradient(40% 50% at 75% 45%, var(--a2), transparent), radial-gradient(45% 45% at 50% 75%, var(--a3), transparent);
+  background-size: 160% 160%; background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+@keyframes aurora-gerak { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }
+@media (prefers-reduced-motion: reduce) { :is(#home, #about, #portfolio, #clients, #services, #contact)::before { animation: none; } }
+
+/* video reel dan tombol panah di ujung deretan */
+.p3d-info .p3d-suara { align-self: flex-start; margin-top: 14px; }
+.p3d-info .p3d-suara[hidden] { display: none; }
+.p3d-nav button:disabled { opacity: .35; cursor: default; pointer-events: none; }
+
+/* menu kategori geser */
+.p3d .p3d-filter { display: block; left: 50%; translate: -50% 0; width: min(560px, 96vw); height: 58px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+.p3d-filter::before, .p3d-filter::after { content: ""; position: absolute; left: 20%; right: 20%; height: 1px; background: radial-gradient(closest-side, #8fd4ff, transparent); box-shadow: 0 0 14px #3b9dff; }
+.p3d-filter::before { top: 2px; } .p3d-filter::after { bottom: 2px; }
+.p3d-filter > div { position: absolute; left: 50%; top: 0; height: 100%; display: flex; align-items: center; gap: 30px; white-space: nowrap; transition: translate .6s cubic-bezier(.65,0,.35,1); }
+.p3d-filter button { background: none; border: 0; cursor: pointer; color: #9fb4d8; font: 500 16px Poppins, sans-serif; text-transform: uppercase; transition: color .6s, opacity .6s, font-size .4s cubic-bezier(.65,0,.35,1); }
+.p3d-filter button[aria-current="true"] { color: #ff3b3b; font-weight: 800; font-size: 23px; text-shadow: 0 0 18px rgba(255,59,59,.55); }
+.p3d-pesan-link { position: absolute; z-index: 4; right: 24px; top: 24px; color: #cfe6ff; font: 500 14px Poppins, sans-serif; } .detail .p3d-pesan-link { display: none; }

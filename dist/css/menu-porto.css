@@ -1,0 +1,18 @@
+/* Menu kategori: cahaya atas-bawah dan teks berpendar, warnanya berputar biru -> merah -> biru */
+@property --warna { syntax: "<color>"; inherits: true; initial-value: #3b9dff; }
+@keyframes warna-menu { 0%, 100% { --warna: #3b9dff; } 50% { --warna: #ff3355; } }
+#p3d .p3d-filter { width: min(640px, 96vw) !important; display: block !important; height: 76px !important; padding: 0 !important; top: 60px; overflow: visible !important; animation: warna-menu 6s ease-in-out infinite; }
+#p3d .p3d-filter > div { position: absolute; left: 50%; top: 36px; transform: none; width: 0; height: 0; display: block; transition: none; translate: none !important; }
+.p3d-filter button { position: absolute; left: 0; top: 0; padding: 12px 6px; white-space: nowrap; font: 500 16px Poppins, sans-serif; color: #9fb4d8; transition: color .5s ease-in-out, text-shadow .5s ease-in-out; will-change: transform, opacity; }
+.p3d-filter button[aria-current="true"] { font-size: 16px; font-weight: 800; color: color-mix(in srgb, var(--warna) 22%, #fff); text-shadow: 0 0 8px var(--warna), 0 0 22px var(--warna), 0 0 44px var(--warna); }
+.p3d-filter::before, .p3d-filter::after { content: ""; position: absolute; left: 50%; right: auto; translate: -50% 0; width: min(440px, 76vw); height: 14px; box-shadow: none; pointer-events: none;
+  background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--warna) 60%, #fff) 12%, transparent 40%) center / 40% 8px no-repeat,
+    radial-gradient(closest-side, var(--warna), transparent) center / 100% 2px no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--warna) 55%, transparent), transparent) center / 62% 14px no-repeat; }
+#p3d .p3d-filter::before { top: -4px; bottom: auto; } #p3d .p3d-filter::after { top: 62px; bottom: auto; }
+@media (max-width: 600px) { .p3d-filter button { font-size: 13px !important; } }
+@media (prefers-reduced-motion: reduce) { #p3d .p3d-filter { animation: none; } }
+/* posisi tombol "Cara pesan": selalu di atas galeri */
+a.pil.cara-pesan { position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: 24px; z-index: 999; pointer-events: auto; }
+body:has(#p3d.detail) .pil.cara-pesan { display: none; }
+@media (max-width: 600px) { a.pil.cara-pesan { top: 10px; right: 12px; padding: 8px 14px; font-size: 13px; } }

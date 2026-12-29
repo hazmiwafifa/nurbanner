@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rodokputih: #f6f6f6;
+  --color-primary: #049dd9;
+  --color-secondary: #64748b;
+  --color-dark: #000520;
+  --color-darkbanget: #000514;
+  --color-biru: #0903a6;
+}
+
+body {
+  font-family: "Montserrat", sans-serif;
+  overflow-x: hidden;
+}
+
+.navbar-fixed {
+  @apply fixed z-[9999];
+  width: 100%;
+  top: 0;
+}
+
+.hamburger-line {
+  @apply w-[30px] h-[3px] my-2 block bg-white bg-blend-difference;
+}
+
+.hamburger-active > span:nth-child(1) {
+  @apply rotate-45;
+}
+
+.hamburger-active > span:nth-child(2) {
+  @apply scale-0;
+}
+
+.hamburger-active > span:nth-child(3) {
+  @apply -rotate-45;
+}
+.wraplogo {
+  display: flex;
+  width: 90%;
+  max-width: 1700px;
+  margin-inline: auto;
+  position: relative;
+  height: 100px;
+  margin-top: 5rem;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0),
+    rgba(0, 0, 0, 1) 20%,
+    rgba(0, 0, 0, 1) 80%,
+    rgba(0, 0, 0, 0)
+  );
+}
+
+@keyframes scrollLeft {
+  to {
+    left: -200px;
+  }
+}
+
+.logoclient {
+  display: flex;
+  width: 200px;
+  height: 100px;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  object-position: center;
+  left: max(calc(200px * 11), 100%);
+  animation-name: scrollLeft;
+  animation-duration: 30s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.logoclient img {
+  align-items: center;
+  justify-content: center;
+  object-position: center;
+}
+
+.logo1 {
+  animation-delay: calc(30s / 11 * (11 - 1) * -1);
+}
+
+.logo2 {
+  animation-delay: calc(30s / 11 * (11 - 2) * -1);
+}
+
+.logo3 {
+  animation-delay: calc(30s / 11 * (11 - 3) * -1);
+}
+
+.logo4 {
+  animation-delay: calc(30s / 11 * (11 - 4) * -1);
+}
+
+.logo5 {
+  animation-delay: calc(30s / 11 * (11 - 5) * -1);
+}
+
+.logo6 {
+  animation-delay: calc(30s / 11 * (11 - 6) * -1);
+}
+
+.logo7 {
+  animation-delay: calc(30s / 11 * (11 - 7) * -1);
+}
+
+.logo8 {
+  animation-delay: calc(30s / 11 * (11 - 8) * -1);
+}
+
+.logo9 {
+  animation-delay: calc(30s / 11 * (11 - 9) * -1);
+}
+
+.logo10 {
+  animation-delay: calc(30s / 11 * (11 - 10) * -1);
+}
+
+.logo11 {
+  animation-delay: calc(30s / 11 * (11 - 11) * -1);
+}
+
+/*.image-track-horizontal {
+
+  display: flex !important; 
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  position: relative !important;
+  width: 300%;
+  padding: 1rem;
+  gap: 1rem;
+  cursor: grab;
+  transition: none;
+}
+.image-track-horizontal img {
+
+  width: 300px;
+  height: 350px;
+  max-width: none;
+  flex-shrink: 0;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0.75rem;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  filter: none;
+  opacity: 1;
+
+  left: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+}
+
+#slider-container {
+  overflow: hidden;
+  height: 100vh;
+  position: relative;
+}*/
+
+@keyframes fadeInOut {
+  0% {
+    opacity: 0; /* Start completely transparent */
+  }
+  50% {
+    opacity: 1; /* Start completely transparent */
+  }
+  100% {
+    opacity: 0; /* Fully visible at the midpoint */
+  }
+}
+
+#gradasibmud {
+  animation-name: fadeInOut; /* Name of your @keyframes rule */
+  animation-duration: 4s; /* Total duration of one cycle (e.g., 4 seconds) */
+  animation-timing-function: ease-in-out; /* Controls the speed curve */
+  animation-iteration-count: infinite; /* Makes the animation repeat indefinitely */
+}
+
+#gradasibmud1 {
+  animation-name: fadeInOut; /* Name of your @keyframes rule */
+  animation-duration: 4s; /* Total duration of one cycle (e.g., 4 seconds) */
+  animation-timing-function: ease-in-out; /* Controls the speed curve */
+  animation-iteration-count: infinite; /* Makes the animation repeat indefinitely */
+}
+
+@keyframes fadeInOutcahaya {
+  0% {
+    opacity: 0; /* Start completely transparent */
+    width: 0;
+  }
+  50% {
+    opacity: 1; /* Start completely transparent */
+    width: 100%;
+  }
+  100% {
+    opacity: 0; /* Fully visible at the midpoint */
+    width: 0;
+  }
+}
+
+#gradasibmud3 {
+  animation-name: fadeInOutcahaya; /* Name of your @keyframes rule */
+  animation-duration: 4s; /* Total duration of one cycle (e.g., 4 seconds) */
+  animation-timing-function: ease-in-out; /* Controls the speed curve */
+  animation-iteration-count: infinite; /* Makes the animation repeat indefinitely */
+}
+
+@keyframes scrollpanah {
+  /* 0%: Panah dimulai dari atas (di luar batas pandang) */
+  0% {
+    transform: translateY(-100%);
+  }
+  /* 100%: Panah selesai di bawah (di luar batas pandang) */
+  50% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(100%);
+  }
+  /* Transisi dari 100% kembali ke 0% tersembunyi oleh overflow: hidden */
+}
+
+.panahscroll {
+  animation-name: scrollpanah;
+  animation-duration: 2.5s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-delay: 0.5s; /* Penundaan awal */
+}
+
+@keyframes gradient-sweep {
+  0% {
+    background-position: 200% 200%;
+  }
+  50% {
+    background-position: 50% 0%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+.definisi2 {
+  /* Properti yang mengatur perulangan sweep */
+  animation-name: gradient-sweep;
+  animation-duration: 3.5s;
+  animation-timing-function: ease-in-out; /* KRUSIAL: Untuk perulangan yang mulus (smooth loop) */
+  animation-iteration-count: infinite; /* Ulangi tanpa batas */
+  animation-delay: 0.5s; /* Penundaan awal */
+}

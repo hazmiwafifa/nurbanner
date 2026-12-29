@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script src="dist/js/cek.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Tutup layar sejak gambar pertama saat datang dari halaman lain, agar tidak berkedip
+      if (sessionStorage.getItem("nurTransitionArrival") === "1") {
+        document.documentElement.classList.add("page-arriving");
+        setTimeout(() => document.documentElement.classList.remove("page-arriving"), 6000);
+      }
+    </script>
+    <style>
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+      html.page-arriving::before { content: ""; position: fixed; inset: 0; z-index: 1000000; background: radial-gradient(circle, #fff 12%, #c4ecfb 30%, #7fd4f2 52%, #1e5fbf 100%); }
+    </style>
+
+    <!--Font Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Three.JS -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./dist/js/vendor/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <!-- AOS CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+
+    <!-- Tailwind CSS -->
+    <link href="src/output.css" rel="stylesheet" />
+    <!-- Tambahan: loader, gradasi, galeri 3D -->
+    <link href="dist/css/tambahan.css?v=31" rel="stylesheet" />
+
+    <link
+      rel="icon"
+      href="dist/Image/iconur.png"
+      type="image/x-icon"
+      class="w-[1.5rem] h-[0.2rem]"
+    />
+    <title>NUR BANNER STUDIO</title>
+    <link href="dist/css/glow.css?v=31" rel="stylesheet" />
+  <link href="dist/css/layanan.css" rel="stylesheet" /></head>
+  <body class="badan bg-dark px-20">
+    <div id="light-transition"></div>
+    <!-- Loader Start (tambahan) -->
+    <div id="nb-loader" role="status" aria-label="Memuat Nur Banner">
+      <div class="nb-half nb-atas"></div>
+      <div class="nb-half nb-bawah"></div>
+      <svg id="nb-logo" viewBox="0 0 1080 476" aria-hidden="true">
+        <path data-huruf="white" data-x="108" data-y="118" fill="#f3f3f3" fill-opacity="0" d="M27.1,118.0L27.2,35.9L44.0,36.0L60.8,36.0L62.2,37.6C63.1,38.5 65.2,40.9 67.0,43.0C68.8,45.1 70.4,46.9 70.5,47.0C70.6,47.1 74.0,51.0 78.0,55.5C89.3,68.4 99.2,79.7 99.5,80.0C99.6,80.1 101.2,81.9 103.0,84.0C104.8,86.1 106.4,87.9 106.5,88.0C106.6,88.1 108.2,89.9 110.0,92.0C111.8,94.1 113.4,95.9 113.5,96.0C113.7,96.1 118.6,101.8 124.5,108.5C145.0,131.9 147.1,134.3 147.5,134.4C147.8,134.5 148.0,114.7 148.1,85.3L148.2,36.0L168.0,36.0L187.8,36.0L187.9,118.0L188.0,200.0L171.4,200.0L154.7,200.0L148.5,192.9C145.1,189.0 142.0,185.6 141.8,185.3C141.5,185.0 139.8,183.1 138.0,181.0C136.2,178.9 134.0,176.5 133.2,175.5C132.3,174.5 128.0,169.6 123.5,164.5C119.0,159.4 114.1,153.8 112.5,152.0C110.9,150.2 106.0,144.6 101.5,139.5C97.0,134.4 92.7,129.5 91.8,128.5C91.0,127.5 88.8,125.1 87.0,123.0C85.2,120.9 83.0,118.5 82.2,117.5C81.3,116.5 78.6,113.5 76.2,110.7C73.7,108.0 70.9,104.7 69.8,103.4C68.7,102.1 67.6,101.0 67.4,101.0C67.2,101.0 67.0,123.3 67.0,150.5L67.0,200.0L47.0,200.0L27.0,200.0L27.1,118.0Z"/>
+        <path data-huruf="white" data-x="298" data-y="119" fill="#f3f3f3" fill-opacity="0" d="M285.8,202.2C276.2,201.2 272.0,200.3 264.3,197.8C244.3,191.1 229.1,176.4 222.9,157.5C220.2,149.6 219.2,143.7 218.5,132.8C217.9,123.0 217.8,36.7 218.4,36.3C218.7,36.2 227.8,36.0 238.8,36.0L258.8,35.9L259.1,85.8C259.2,113.3 259.5,136.7 259.7,137.8C262.2,152.3 267.8,161.2 277.5,165.8C279.9,166.9 282.6,168.1 283.8,168.4C284.9,168.7 286.7,169.2 287.9,169.5C290.9,170.3 305.2,170.3 308.6,169.5C324.9,165.6 332.7,157.5 336.4,140.5C337.1,137.2 337.2,130.7 337.4,86.4L337.6,36.0L357.7,36.1L377.8,36.2L377.9,82.0C378.1,125.9 377.8,137.4 376.5,144.0C375.3,150.4 374.7,152.6 373.4,156.8C367.8,173.9 356.8,186.3 339.9,194.4C337.0,195.8 334.4,197.0 334.1,197.0C333.7,197.0 333.1,197.2 332.6,197.5C331.5,198.0 325.5,199.8 322.2,200.4C317.6,201.4 316.7,201.5 309.5,202.2C301.0,203.1 294.1,203.1 285.8,202.2Z"/>
+        <path data-huruf="red" data-x="627" data-y="119" fill="#e53122" fill-opacity="0" d="M409.1,119.9L409.2,37.2L438.2,36.9C507.1,36.2 726.8,35.8 744.8,36.4C777.3,37.5 794.3,39.3 807.8,43.1C828.9,49.1 837.9,59.4 841.0,81.0C841.8,86.3 843.0,104.2 843.0,111.1C843.0,119.7 841.9,123.7 838.1,129.4C834.3,134.9 826.4,140.9 816.8,145.5C813.7,146.9 810.7,148.3 810.1,148.6C809.2,149.1 809.0,149.6 809.0,151.4C809.0,153.5 809.5,154.3 819.4,167.4C831.8,184.0 844.5,201.6 844.5,202.2C844.5,202.4 834.9,202.5 823.2,202.5C803.6,202.5 801.9,202.4 801.3,201.6C800.9,201.1 799.5,199.3 798.2,197.5C796.9,195.7 795.2,193.5 794.5,192.5C793.8,191.5 790.2,186.5 786.5,181.3C782.8,176.2 779.0,170.8 778.0,169.5C777.0,168.2 774.5,164.6 772.3,161.5L768.3,156.0L609.0,156.1L449.8,156.2L449.6,179.4L449.5,202.5L429.2,202.5L409.0,202.5L409.1,119.9ZM784.3,125.5C792.2,124.2 795.9,121.7 798.7,116.1C801.5,110.7 802.8,96.3 801.3,89.2C798.4,75.8 784.2,72.3 726.0,70.5C706.7,69.9 633.6,69.7 525.1,69.9L449.5,70.0L449.5,97.7C449.5,112.9 449.6,125.5 449.8,125.7C450.4,126.2 780.9,126.1 784.3,125.5Z"/>
+        <path data-huruf="white" data-x="100" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M20.1,333.0L20.2,251.0L69.7,251.0C100.3,251.0 120.5,251.2 122.7,251.5C134.9,253.3 141.3,254.9 148.4,258.3C160.1,263.7 168.3,272.9 171.3,283.8C172.8,289.2 172.4,301.8 170.5,306.2C170.3,306.8 169.8,308.0 169.4,309.0C167.2,315.0 161.2,321.9 154.5,326.3C152.0,327.9 150.0,329.4 150.0,329.5C150.0,329.6 151.0,330.1 152.1,330.4C160.8,333.1 169.7,339.6 174.5,346.8C179.4,354.2 181.0,359.8 181.0,370.2C181.0,378.4 180.2,381.9 176.9,388.5C171.4,399.5 157.9,408.5 141.5,412.0C128.4,414.8 125.2,415.0 70.1,415.0L20.0,415.0L20.1,333.0ZM120.8,385.3C129.5,383.4 134.2,380.9 137.0,376.5C142.1,368.5 140.4,357.1 133.2,351.9C130.9,350.2 127.5,348.5 125.0,347.9C118.2,346.1 115.9,346.0 88.1,346.0L60.5,346.0L60.5,366.0L60.5,386.0L88.9,386.0C112.0,386.0 117.9,385.9 120.8,385.3ZM111.0,317.3C121.3,315.6 127.1,312.1 129.9,306.0C130.9,303.8 131.1,302.4 131.2,299.0C131.2,294.4 130.5,291.8 128.6,288.8C127.2,286.7 123.0,283.7 119.5,282.3C113.6,279.9 113.0,279.9 86.1,279.6L60.5,279.4L60.5,298.7L60.5,318.0L83.6,318.0C101.1,318.0 107.8,317.8 111.0,317.3Z"/>
+        <path data-huruf="white" data-x="272" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M174.0,414.6C174.0,414.4 174.8,412.7 175.7,410.7C178.1,405.8 182.0,397.6 190.5,379.8C191.8,377.0 194.1,372.1 195.7,368.9C197.2,365.6 199.8,360.4 201.3,357.1C204.1,351.2 207.1,345.1 211.6,335.5C213.0,332.6 215.4,327.6 217.0,324.2C218.6,320.9 221.0,315.9 222.4,313.0C228.7,299.7 230.3,296.4 238.5,279.2C240.5,275.1 243.1,269.5 244.4,266.8C245.7,264.1 248.0,259.4 249.5,256.4L252.2,250.9L272.0,250.9C282.9,251.0 291.9,251.0 292.1,251.0C292.5,251.0 294.6,255.3 302.5,271.8C303.9,274.8 306.4,279.9 308.0,283.2C309.6,286.6 312.1,291.9 313.7,295.1C315.2,298.4 317.7,303.6 319.2,306.8C325.0,318.7 327.5,323.9 330.2,329.8C331.8,333.1 334.4,338.4 336.0,341.8C337.6,345.1 340.1,350.4 341.7,353.6C343.2,356.9 345.8,362.1 347.3,365.4C348.9,368.6 351.4,373.9 353.0,377.2C354.6,380.6 357.1,385.8 358.6,389.0C365.6,403.5 367.5,407.5 369.1,410.8C370.0,412.7 370.8,414.4 370.9,414.6C371.0,414.8 361.4,415.0 349.7,415.0L328.2,415.0L327.5,413.4C327.2,412.5 326.3,410.6 325.7,409.2C324.6,406.8 323.4,404.0 321.5,399.8C320.9,398.5 320.1,396.5 319.5,395.2C317.6,391.0 316.4,388.2 315.3,385.8C314.7,384.4 313.8,382.5 313.5,381.6L312.8,380.0L271.9,380.0L231.1,380.0L230.4,381.6C229.9,382.5 229.2,384.3 228.6,385.5C227.6,387.8 226.4,390.6 224.6,394.6C223.2,397.6 221.8,400.9 220.6,403.6C218.4,408.5 217.6,410.4 216.5,412.6L215.5,415.0L194.7,415.0C183.3,415.0 174.0,414.8 174.0,414.6ZM299.5,350.5C299.5,350.3 298.8,348.6 298.1,346.9C297.3,345.2 295.9,342.1 295.0,340.0C293.4,336.3 292.6,334.4 290.6,329.9C290.0,328.6 289.1,326.5 288.5,325.2C287.9,324.0 287.1,322.0 286.5,320.8C285.9,319.5 285.1,317.5 284.5,316.2C283.9,315.0 283.1,313.0 282.6,311.9C282.0,310.7 281.1,308.7 280.6,307.4C280.0,306.1 279.1,304.0 278.5,302.8C277.9,301.5 277.1,299.5 276.5,298.2C275.9,297.0 275.0,295.0 274.5,293.8C273.9,292.5 273.3,290.9 273.0,290.3C272.4,288.7 271.6,288.7 271.0,290.3C270.7,290.9 270.0,292.6 269.5,293.9C268.9,295.2 268.0,297.1 267.5,298.2C267.0,299.4 266.1,301.4 265.5,302.8C264.9,304.1 263.9,306.3 263.4,307.5C262.8,308.7 261.9,310.8 261.4,312.0C260.8,313.2 260.0,315.2 259.4,316.4C258.2,319.1 256.8,322.4 255.4,325.4C254.9,326.7 254.0,328.6 253.5,329.8C253.0,330.9 252.1,332.9 251.5,334.2C250.9,335.6 250.0,337.6 249.5,338.8C248.2,341.7 246.5,345.5 245.4,347.8C244.9,349.0 244.5,350.2 244.5,350.5C244.5,350.8 253.0,351.0 272.0,351.0C288.6,351.0 299.5,350.8 299.5,350.5Z"/>
+        <path data-huruf="white" data-x="456" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M375.1,333.0L375.2,250.9L392.0,251.0L408.8,251.0L410.2,252.6C411.1,253.5 413.2,255.9 415.0,258.0C416.8,260.1 418.4,261.9 418.5,262.0C418.6,262.1 422.0,266.0 426.0,270.5C437.3,283.4 447.2,294.7 447.5,295.0C447.6,295.1 449.2,296.9 451.0,299.0C452.8,301.1 454.4,302.9 454.5,303.0C454.6,303.1 456.2,304.9 458.0,307.0C459.8,309.1 461.4,310.9 461.5,311.0C461.7,311.1 466.6,316.8 472.5,323.5C493.0,346.9 495.1,349.3 495.5,349.4C495.8,349.5 496.0,329.7 496.1,300.3L496.2,251.0L516.0,251.0L535.8,251.0L535.9,333.0L536.0,415.0L519.4,415.0L502.7,415.0L496.5,407.9C493.1,404.0 490.0,400.6 489.8,400.3C489.5,400.0 487.8,398.1 486.0,396.0C484.2,393.9 482.0,391.5 481.2,390.5C480.3,389.5 476.0,384.6 471.5,379.5C467.0,374.4 462.1,368.8 460.5,367.0C458.9,365.2 454.0,359.6 449.5,354.5C445.0,349.4 440.7,344.5 439.8,343.5C439.0,342.5 436.8,340.1 435.0,338.0C433.2,335.9 431.0,333.5 430.2,332.5C429.3,331.5 426.6,328.5 424.2,325.7C421.7,323.0 418.9,319.7 417.8,318.4C416.7,317.1 415.6,316.0 415.4,316.0C415.2,316.0 415.0,338.3 415.0,365.5L415.0,415.0L395.0,415.0L375.0,415.0L375.1,333.0Z"/>
+        <path data-huruf="white" data-x="644" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M563.1,333.0L563.2,250.9L580.0,251.0L596.8,251.0L598.2,252.6C599.1,253.5 601.2,255.9 603.0,258.0C604.8,260.1 606.4,261.9 606.5,262.0C606.6,262.1 610.0,266.0 614.0,270.5C625.3,283.4 635.2,294.7 635.5,295.0C635.6,295.1 637.2,296.9 639.0,299.0C640.8,301.1 642.4,302.9 642.5,303.0C642.6,303.1 644.2,304.9 646.0,307.0C647.8,309.1 649.4,310.9 649.5,311.0C649.7,311.1 654.6,316.8 660.5,323.5C681.0,346.9 683.1,349.3 683.5,349.4C683.8,349.5 684.0,329.7 684.1,300.3L684.2,251.0L704.0,251.0L723.8,251.0L723.9,333.0L724.0,415.0L707.4,415.0L690.7,415.0L684.5,407.9C681.1,404.0 678.0,400.6 677.8,400.3C677.5,400.0 675.8,398.1 674.0,396.0C672.2,393.9 670.0,391.5 669.2,390.5C668.3,389.5 664.0,384.6 659.5,379.5C655.0,374.4 650.1,368.8 648.5,367.0C646.9,365.2 642.0,359.6 637.5,354.5C633.0,349.4 628.7,344.5 627.8,343.5C627.0,342.5 624.8,340.1 623.0,338.0C621.2,335.9 619.0,333.5 618.2,332.5C617.3,331.5 614.6,328.5 612.2,325.7C609.7,323.0 606.9,319.7 605.8,318.4C604.7,317.1 603.6,316.0 603.4,316.0C603.2,316.0 603.0,338.3 603.0,365.5L603.0,415.0L583.0,415.0L563.0,415.0L563.1,333.0Z"/>
+        <path data-huruf="white" data-x="819" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M751.0,333.0C751.0,287.9 751.2,251.0 751.4,250.9C751.6,250.8 781.5,250.8 817.9,250.9L884.0,251.0L884.0,266.0L884.0,281.0L837.9,281.1L791.8,281.2L791.6,299.1L791.5,317.0L832.2,317.0L873.0,317.0L873.0,331.8L873.0,346.5L832.2,346.5L791.5,346.5L791.6,365.4L791.8,384.2L839.4,384.4L887.0,384.5L887.0,399.8L887.0,415.0L819.0,415.0L751.0,415.0L751.0,333.0Z"/>
+        <path data-huruf="white" data-x="982" data-y="333" fill="#f3f3f3" fill-opacity="0" d="M904.1,333.0L904.2,251.0L948.2,251.0C974.7,251.0 993.6,251.2 995.7,251.5C1002.3,252.5 1008.1,253.6 1011.0,254.5C1011.7,254.7 1013.3,255.2 1014.5,255.5C1015.7,255.9 1017.0,256.4 1017.2,256.6C1017.5,256.8 1018.0,257.0 1018.4,257.0C1019.2,257.0 1027.0,260.8 1030.5,262.8C1035.4,265.7 1042.9,272.5 1046.6,277.5C1049.3,281.0 1053.0,288.7 1054.1,293.0C1055.9,299.9 1056.1,301.6 1056.1,310.2C1056.2,317.9 1056.0,319.9 1055.0,323.8C1053.8,329.0 1053.4,330.1 1051.3,334.5C1045.9,346.2 1036.5,355.0 1022.1,361.6C1020.3,362.5 1017.4,358.3 1046.8,397.6C1053.7,406.9 1059.3,414.6 1059.1,414.7C1059.0,414.9 1049.1,415.0 1037.3,415.0L1015.7,415.0L1012.4,410.6C1010.6,408.2 1007.6,404.1 1005.6,401.4C1003.6,398.7 1000.5,394.4 998.6,391.9C996.7,389.3 992.8,384.0 989.8,380.0C986.9,376.0 983.8,371.9 983.0,370.9L981.4,369.0L963.3,369.0C946.9,369.0 945.1,369.1 944.8,369.8C944.6,370.3 944.5,380.6 944.5,392.7L944.5,414.8L924.3,414.9L904.0,415.0L904.1,333.0ZM987.5,338.2C997.4,336.7 1002.5,334.5 1007.5,329.5C1012.8,324.3 1015.0,318.6 1015.0,310.3C1015.0,297.0 1008.2,287.9 995.2,283.9C989.8,282.3 986.1,282.0 965.9,282.0C954.7,282.0 945.3,282.1 945.0,282.3C944.4,282.6 944.3,338.1 944.8,338.7C945.0,338.9 953.6,339.0 964.0,339.0C977.7,339.0 984.0,338.8 987.5,338.2Z"/>
+      </svg>
+      <div id="nb-beam"></div>
+      <div id="nb-flash"></div>
+    </div>
+    <script>document.documentElement.classList.add("is-loading");</script>
+    <!-- Loader End -->
+    <div id="smooth-wrapper">
+      <!-- Header Start -->
+      <header id="head">
+        <div class="container mx-auto px-4">
+          <div class="flex items-center justify-center px-4 z-30 relative">
+            <button
+              id="hamburger"
+              name="hamburger"
+              type="button"
+              class="block absolute top-0 right-3 py-2 px-3 rounded-xl bg-slate-900 bg-opacity-70 hover:bg-pink-700 hover:scale-110 hover:bg-opacity-50 trasition duration-300 delay-75 ease-in-out md:hidden z-[9999]"
+            >
+              <span
+                class="hamburger-line origin-top-left transition duration-300 ease-in-out"
+              ></span>
+              <span
+                class="hamburger-line transition duration-300 ease-in-out"
+              ></span>
+              <span
+                class="hamburger-line origin-bottom-left transition duration-300 ease-in-out"
+              ></span>
+            </button>
+          </div>
+          <div>
+            <nav
+              id="nav-menu"
+              name="nav-menu"
+              class="hidden relative md:flex md:absolute justify-center backdrop-blur-xs text-black items-center gap-16 py-[10px] px-[0.2px] left-1/2 translate-x-[-50%] md:top-[20px] top-[-300] bg-blend-difference bg-[rgba(241,241,241,0.8)] rounded-full shadow-lg z-10 transition-all duration-300 ease-in-out"
+            >
+              <!-- <nav
+              id="nav-menu"
+              name="nav-menu"
+              class="hidden relative md:flex md:absolute bg-black justify-between items-center gap-16 py-7 px-1 left-0 mt-16 rounded-2xl backdrop-blur-sm bg-opacity-80 shadow-lg z-10 transition-all"
+            > -->
+              <ul id="menu-list" class="flex items-center">
+                <li class="px-[25px] list-none z-10">
+                  <a
+                    href="#home"
+                    class="block py-1 text-base decoration-0 z-[1] text-center opacity-80 hover:text-blue-800 hover:opacity-100 hover:scale-[1.1] hover:font-bold transition duration-100 ease-in-out"
+                    >Home</a
+                  >
+                </li>
+                <li class="px-[25px] list-none z-10">
+                  <a
+                    href="#about"
+                    class="block py-1 text-base decoration-0 z-[1] text-center opacity-80 hover:text-blue-800 hover:opacity-100 hover:scale-[1.1] hover:font-bold transition duration-100 ease-in-out"
+                    >About</a
+                  >
+                </li>
+                <li class="px-[25px] list-none z-10">
+                  <a
+                    href="#portfolio"
+                    class="block py-1 text-base decoration-0 z-[1] text-center opacity-80 hover:text-blue-800 hover:opacity-100 hover:scale-[1.1] hover:font-bold transition duration-100 ease-in-out"
+                    >Portfolio</a
+                  >
+                </li>
+                <li class="px-[25px] list-none z-10">
+                  <a
+                    href="#services"
+                    class="block py-1 text-base decoration-0 z-[1] text-center opacity-80 hover:text-blue-800 hover:opacity-100 hover:scale-[1.1] hover:font-bold transition duration-100 ease-in-out"
+                    >Services</a
+                  >
+                </li>
+                <li class="px-[25px] list-none z-10">
+                  <a
+                    href="#contact"
+                    class="block py-1 text-base decoration-0 z-[1] text-center opacity-80 hover:text-blue-800 hover:opacity-100 hover:scale-[1.1] hover:font-bold transition duration-100 ease-in-out"
+                    >Contact</a
+                  >
+                </li>
+              </ul>
+              <span
+                id="slider"
+                class="absolute top-0 left-0 right-0 w-[0px] items-center h-[100%] bg-[#0035e4] rounded-full pointer-events-none z-[1] transition-all"
+              ></span>
+            </nav>
+          </div>
+        </div>
+      </header>
+      <!-- Header End -->
+      <div id="smooth-content">
+        <div name="logo" class="flex relative py-2 px-7">
+          <a href="#"
+            ><img
+              id="logo"
+              src="dist/Image/nur_banner.png"
+              alt="logo"
+              class="flex relative justify-between items-center gap-16 py-1 px-9 left-0 top-[20px]"
+          /></a>
+        </div>
+        <!-- Hero Section Start -->
+        <section
+          id="home"
+          class="bagian pt-[7rem] pb-32 h-[100vh] relative z-0"
+        >
+          <div class="container mx-auto">
+            <div class="flex flex-col">
+              <div class="w-full items-center justify-center">
+                <div class="cahayabiru">
+                  <div
+                    id="gradasibmud2"
+                    class="absolute bg-[#000a54] place-self-center justify-center bottom-[-38rem] h-[70rem] w-[61rem] rounded-full blur-[7rem] z-[-12]"
+                  ></div>
+                  <div
+                    id="gradasibmud1"
+                    class="absolute bg-[#001eff] place-self-center justify-center bottom-[-32rem] h-[37rem] w-[45rem] rounded-full blur-[7rem] z-[-11]"
+                  ></div>
+                  <div
+                    id="gradasibmud"
+                    class="absolute bg-[#65ddff] place-self-center justify-center bottom-[-10.5rem] h-[19.25rem] w-[31rem] rounded-full blur-[5rem] z-[-9]"
+                  ></div>
+                  <div
+                    id="gradasibmud3"
+                    class="absolute place-self-center justify-center w-full z-[-10]"
+                  >
+                    <img
+                      src="dist/Image/Cahayabiru.webp"
+                      alt=""
+                      class="absolute place-self-center justify-center left-[-1rem] opacity-80 bottom-[-39rem] h-[15rem] w-[80rem]"
+                    />
+                  </div>
+                </div>
+                <h1
+                  id="judul"
+                  class="text-[#f3faff] text-center font-black lg:text-[4rem] md:text-[3rem] text-[2.3rem] uppercase z-20"
+                >
+                  Your Vision
+                  <p class="leading-12 font-bold">&</p>
+                  OUR Expertise
+                </h1>
+                <div
+                  class="flex items-center justify-center font-medium text-center text-[rgba(211,237,255,0.8)] text-[12px] lg:text-[1.2rem] md:text-[18.5414px] mb-5 mt-2"
+                >
+                  <span id="subjudul"> Let's create design magic</span>
+                  <img
+                    id="bintang1"
+                    src="dist/Image/Bintang1.png"
+                    alt="bintang1"
+                    class="ml-3 w-10 h-10"
+                  />
+                  <img
+                    id="bintang1"
+                    src="dist/Image/Bintang2.png"
+                    alt="bintang1"
+                    class="ml-1 mb-5 w-6 h-6"
+                  />
+                </div>
+              </div>
+              <div
+                class="container lg:justify-items-end lg:text-right lg:right-0 sm:right-[none] sm:text-center sm:justify-items-center"
+              >
+                <p
+                  class="definisi lg:end-0 lg:w-1/5 text-[0.8rem] font-light tracking-wider text-[rgba(178,224,255,0.7)] top-[-1rem] lg:px-10 px-auto lg:text-right text-center"
+                  aria-hidden="true"
+                >
+                  We are a creative team dedicated to creating attractive
+                  visuals for your products.
+                </p>
+              </div>
+              <div
+                class="scrollto absolute flex bottom-30 lg:justify-items-start items-center px-10 lg:text-left lg:w-1/4 w-full text-center justify-center z-10 overflow-hidden"
+              >
+                <p
+                  class="definisi2 flex items-center bg-left bg-[length:200%_100%] opacity-100 bg-gradient-to-r from-[rgba(22,119,255,0.5)0%] via-[#b2e0ff] via-80% to-[rgba(22,119,255,0.5)50%] bg-clip-text text-transparent text-[0.8rem] font-normal tracking-wider uppercase top-[-1rem] px-2"
+                  aria-hidden="true"
+                >
+                  scroll to explore
+                </p>
+                <span
+                  class="panahdefin px-1 py-1 bg-transparent border-1 border-[rgba(178,224,255,0.7)] rounded-full"
+                  ><svg
+                    class="w-4.5 h-4.5 text-gray-800 dark:text-white"
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 19V5m0 14-4-4m4 4 4-4"
+                      class="panahscroll stroke-2 stroke-[rgba(178,224,255,1)]"
+                    />
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Hero Section End -->
+
+        <!-- About Section Start -->
+        <section
+          id="about"
+          class="bagian pt-36 pb-32 bg-gradient-to-b from-3% from-[rgba(0,5,32,0.01)] via-70% via-[rgba(0,5,20,1)] to-[rgba(0,5,32,1)] h-[100vh] relative z-[0]"
+        >
+          <div class="container mx-auto">
+            <div class="flex flex-wrap">
+              <div
+                id="about1"
+                class="tentang w-full md:pl-34 px-12.5 mb-10"
+                aria-hidden="true"
+              >
+                <h4
+                  class="tent font-bold text-rodokputih lg:text-[4rem] md:text-[3rem] leading-15 text-[2.3rem]"
+                >
+                  Visions
+                </h4>
+                <p
+                  class="tent font-medium text-[1rem] text-rodokputih max-w-xl mt-6 mb-6 leading-1"
+                >
+                  Designs that catch the eye,<br />
+                  easy to read and remember,<br />
+                  and full of emotion.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- About Section End -->
+
+        <!-- Portfolio Section Start -->
+        <section
+          id="portfolio"
+          class="bagian pt-30 pb-100 bg-dark h-[100vh] w-full relative z-[0]"
+        >
+          <div class="container mx-auto">
+            <div id="slider-container" class="">
+              <div
+                class="textport flex flex-col w-full justify-center items-center text-center mt-25 z-50"
+                aria-hidden="true"
+              >
+                <h4
+                  class="textportfolio font-bold uppercase text-[1rem] text-primary mb-2"
+                >
+                  Portfolio
+                </h4>
+                <h2
+                  class="textportfolio font-bold text-rodokputih lg:text-[4rem] md:text-[3rem] text-[2.3rem] mb-4 sm:text-4xl lg:text-5xl"
+                >
+                  Latest Project
+                </h2>
+                <!-- <div
+                  href="#"
+                  class="tambah flex justify-between items-center text-center text-[0.9rem] text-rodokputih mt-4 px-10 py-3 border-[1px] border-slate-300 rounded-full hover:bg-primary shadow-xl opacity-80 hover:opacity-100 hover:shadow-[rgba(4,157,217,0.5)] focus:bg-pink-700 focus:shadow-pink-700 active:shadow-pink-700 active:bg-pink-700 transition-all ease-in-out duration-300 z-50"
+                >
+                  <p class="px-2">Lihat Portfolio</p>
+
+                  <svg
+                    class="flex relative transition-all duration-300"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="25"
+                    viewBox="0 0 20 25"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path id="panah" d="M5 12h13M12 5l7 7-7 7" />
+                    <path
+                      id="tambah"
+                      class="invisible"
+                      d="M13 17l5-5-5-5M6 17l5-5-5-5"
+                    />
+                  </svg>
+                </div> -->
+
+                <a
+                  href="portfolio.html"
+                  id="button-lihatport"
+                  class="button button--stroke items-center shadow-[rgba(8,0,245,0.1)] scale-100 border-none rounded-[6.25rem] backdrop-blur-2xl bg-[rgba(255,255,255,0.8)] text-[rgba(0,0,0,0.8)] stroke-2 stroke-[rgba(0,0,0,0.8)] cursor-pointer inline-flex text-[1rem] font-[600] gap-[0.363636em] justify-center leading-[1.04545] tracking-[-0.01em] px-[0.9375rem] py-[1rem] relative no-underline break-words hover:text-[rgba(1,0,41,1)] hover:stroke-[rgba(1,0,41,1)] hover:shadow-2xl hover:shadow-[rgba(12,93,255,0.8)] overflow-hidden after:bottom-0 after:left-0 after:absolute after:right-0 after:top-0 after:border-[0.125rem] after:border-rodokputih hover:after:border-primary after:rounded-[6.25rem] after:pointer-events-none transition-[colors,transform] duration-300 ease-in-out z-10"
+                  data-block="button"
+                >
+                  <span
+                    class="button__flair bottom-0 left-0 pointer-events-none absolute right-0 top-0 scale-0 origin-[0] will-change-transform z-0 before:aspect-square before:bg-radial-[at_50%_75%] before:from-[rgba(186,230,255,1)] before:via-[rgba(12,93,255,0.8)] before:to-[rgba(9,3,166,0.8)] before:to-98% before:rounded-[50%] before:block before:left-0 before:pointer-events-none before:absolute before:top-0 before:translate-x-[-50%] before:translate-y-[-50%] before:w-[170%]"
+                  ></span>
+                  <span
+                    class="button__label relative pl-3 text-center transition-colors duration-[0.15s] ease-in-out z-10"
+                    >View Portfolio</span
+                  >
+                  <svg
+                    id="panahlihat"
+                    class="flex relative mr-3 transition-all duration-300 ease-in-out"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="25"
+                    viewBox="0 0 20 25"
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path id="panah" d="M5 12h13M12 5l7 7-7 7" />
+                    <path
+                      id="tambah"
+                      class="invisible"
+                      d="M13 17l5-5-5-5M6 17l5-5-5-5"
+                    />
+                  </svg>
+                </a>
+              </div>
+
+              <!-- <div
+                id="image-track"
+                class="flex gap-2 absolute left-[50%] top-[45%] mt-1"
+              > -->
+              <div
+                id="image-track"
+                class="flex absolute items-center -bottom-170 w-full mt-1"
+              >
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/OppaCoin1.webp"
+                    alt="portfolio-1"
+                    class="relative w-20 h-[28vmin] object-cover object-center left-[10%] blur-xs grayscale opacity-25 hover:grayscale-0 hover:blur-none hover:opacity-100 transition-all duration-700 ease-in-out z-[1]"
+                    data-speed="1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/AyamCeker1.webp"
+                    alt="portfolio-2"
+                    class="relative w-40 h-[58vmin] object-cover object-center left-[70%] grayscale blur-xs opacity-15 hover:grayscale-0 hover:blur-none hover:opacity-100 transition-all duration-700 ease-in-out z-[3]"
+                    data-speed="1.1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/PopIce1.webp"
+                    alt="portfolio-3"
+                    class="relative w-40 h-[48vmin] object-cover object-center left-[13%] grayscale opacity-25 hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[4]"
+                    data-speed="1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/MieAyam1.webp"
+                    alt="portfolio-4"
+                    class="relative w-46 h-[36vmin] object-cover object-center left-[300%] grayscale opacity-25 hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[5]"
+                    data-speed="0.7"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Awinet1.webp"
+                    alt="portfolio-10"
+                    class="relative w-36 h-[48vmin] object-cover object-bottom bottom-[-200%] left-[-90%] blur-[2px] grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[5]"
+                    data-speed="0.7"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/MieAyam2.webp"
+                    alt="portfolio-5"
+                    class="relative w-26 h-[16vmin] object-cover object-center left-[60%] blur-xs grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[6]"
+                    data-speed="1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Dimsum1.webp"
+                    alt="portfolio-6"
+                    class="relative w-56 h-[18vmin] object-cover object-center left-[49%] blur-[2px] grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[0]"
+                    data-speed="1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Dimsum2.webp"
+                    alt="portfolio-7"
+                    class="relative w-25 h-[26vmin] object-cover object-center left-[100%] blur-[4px] grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[1]"
+                    data-speed="1"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Dimsum3.webp"
+                    alt="portfolio-8"
+                    class="relative w-16 h-[16vmin] object-cover object-center left-[100%] blur-[8px] grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[1]"
+                    data-speed="0.9"
+                  />
+                </div>
+                <div class="panel items-center">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Awinet2.webp"
+                    alt="portfolio-9"
+                    class="relative w-28 h-[31vmin] object-cover object-center left-[-450%] blur-[4px] grayscale opacity-25 hover:blur-none hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-in-out z-[8]"
+                    data-speed="0.9"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Portfolio Section End -->
+
+        <!-- Client Section Start -->
+        <section
+          id="clients"
+          class="relative after:absolute bagian pt-16 pb-16 bg-gradient-to-b from-0.1% from-dark via-98% via-darkbanget to-darkbanget overflow-hidden z-[0]"
+        >
+          <div class="wraplogo container">
+            <div
+              class="logoclient logo1 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_Adannet.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo2 grayscale-100 opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_DimsumMamaOmar.webp"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo3 grayscale-100 opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_KebabMimi.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo4 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_MieDelima.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo5 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_RihaFurniture.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo6 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_SambalNyus.webp"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo7 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_Awinet.webp"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo8 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_GenC.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo9 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_MitraJaya.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo10 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_Jibon.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+            <div
+              class="logoclient logo11 grayscale-100 opacity-30 hover:opacity-100 hover:grayscale-0 transition-all duration-300 ease-in-out"
+            >
+              <img loading="lazy" decoding="async"
+                src="dist/Image/Logo/Logo_OppaCoin.png"
+                alt=""
+                class="max-h-[100px]"
+              />
+            </div>
+          </div>
+        </section>
+        <!-- Client Section End -->
+
+        <!-- Our Service Section Start -->
+        <section
+          id="services"
+          class="bagian pt-36 pb-32 bg-slate-100 relative z-[0]"
+        >
+          <div class="container mx-auto">
+            <div class="w-full px-4">
+              <div
+                class="services max-w-xl mx-auto text-center justify-center mb-16"
+                aria-hidden="true"
+              >
+                <h4 class="font-bold uppercase text-[1rem] text-primary mb-2">
+                  Our
+                </h4>
+                <h2
+                  class="font-bold text-dark text-[4rem] mb-4 sm:text-4xl lg:text-5xl"
+                >
+                  Services
+                </h2>
+              </div>
+              <div
+                class="container lg:flex block justify-center gap-17 lg:mx-auto lg:px-50 px-10 my-5"
+              >
+                <div class="brandidentity lg:w-1/3 w-full">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/IconBrand.svg"
+                    alt=""
+                    class="iconbrand lg:block hidden w-[70px] h-[70px]"
+                  />
+                  <h3 class="pt-5 font-bold text-[2.5rem] leading-10">
+                    Brand Identity
+                  </h3>
+                  <p class="font-medium text-[0.8rem] mt-4">
+                    We ensure your brand looks premium and consistent in the
+                    eyes of global and local markets, building loyalty from the
+                    first glance.
+                  </p>
+                </div>
+                <div class="digitalcontent lg:w-1/3 w-full">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/DigitalContent.svg"
+                    alt=""
+                    class="iconbrand lg:block hidden w-[70px] h-[70px]"
+                  />
+                  <h3 class="pt-5 font-bold text-[2.5rem] leading-10">
+                    Digital Content
+                  </h3>
+                  <p class="font-medium text-[0.8rem] mt-4">
+                    Your content must captivate within the first 3 seconds.
+                    <span class="px-1 tracking-[0.1em] font-semibold"
+                      >(Social Media/Ads Banner).</span
+                    >
+                    Attract the right audience and maximize the audience's point
+                    of view.
+                  </p>
+                </div>
+                <div class="marketingmaterial lg:w-1/3 w-full">
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/MarketingMaterial.svg"
+                    alt=""
+                    class="iconbrand lg:block hidden w-[70px] h-[70px]"
+                  />
+                  <h3 class="pt-5 font-bold text-[2.5rem] leading-10">
+                    Marketing Material
+                  </h3>
+                  <p class="font-medium text-[0.8rem] mt-4">
+                    Turn information into an undeniable sales tool.
+                    <span class="px-1 tracking-[0.1em] font-semibold"
+                      >( Brochures, Company Profiles, Posters, Banner )</span
+                    >
+                    Visual Narratives, These are physical and digital
+                    touchpoints that convey a sense of professionalism and
+                    authority.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Our Service Section End -->
+
+        <!-- Blog Section Start -->
+        <!-- <section
+          id="blog"
+          class="bagian pt-36 pb-32 bg-slate-100 relative z-[0]"
+        >
+          <div class="bloggu container mx-auto">
+            <div class="w-full px-4">
+              <div
+                class="blogu max-w-xl mx-auto text-center mb-16"
+                aria-hidden="true"
+              >
+                <h4 class="font-bold uppercase text-lg text-primary mb-2">
+                  Blog
+                </h4>
+                <h2
+                  class="font-bold text-dark text-3xl mb-4 sm:text-4xl lg:text-5xl"
+                >
+                  For Your Information
+                </h2>
+              </div>
+            </div>
+            <div class="flex flex-wrap">
+              <div class="w-full px-4 lg:w-1/2 xl:w-1/3">
+                <div
+                  class="bg-white rounded-xl shadow-lg overflow-hidden mb-10"
+                >
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Blog1.webp"
+                    alt="Graphic Design"
+                    class="w-full"
+                  />
+                  <div class="py-8 px-6">
+                    <h3>
+                      <a
+                        href="#"
+                        class="block mb-3 font-semibold text-xl text-dark hover:text-primary truncate"
+                        >Tips Belajar Design</a
+                      >
+                    </h3>
+                    <p class="font-medium text-base text-secondary mb-6">
+                      Lorem ipsum dolor, sit amet consectetur adipisicing elit.
+                      Porro, aliquam.
+                    </p>
+                    <a
+                      href="#"
+                      class="font-medium text-sm text-white bg-primary py-2 px-4 rounded-lg hover:opacity-80"
+                      >Baca Selengkapnya</a
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="w-full px-4 lg:w-1/2 xl:w-1/3">
+                <div
+                  class="bg-white rounded-xl shadow-lg overflow-hidden mb-10"
+                >
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Blog2.webp"
+                    alt="Graphic Design"
+                    class="w-full"
+                  />
+                  <div class="py-8 px-6">
+                    <h3>
+                      <a
+                        href="#"
+                        class="block mb-3 font-semibold text-xl text-dark hover:text-primary truncate"
+                        >Setup Bikin Nyaman</a
+                      >
+                    </h3>
+                    <p class="font-medium text-base text-secondary mb-6">
+                      Lorem ipsum dolor, sit amet consectetur adipisicing elit.
+                      Porro, aliquam.
+                    </p>
+                    <a
+                      href="#"
+                      class="font-medium text-sm text-white bg-primary py-2 px-4 rounded-lg hover:opacity-80"
+                      >Baca Selengkapnya</a
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="w-full px-4 lg:w-1/2 xl:w-1/3">
+                <div
+                  class="bg-white rounded-xl shadow-lg overflow-hidden mb-10"
+                >
+                  <img loading="lazy" decoding="async"
+                    src="dist/Image/Blog3.webp"
+                    alt="Graphic Design"
+                    class="w-full"
+                  />
+                  <div class="py-8 px-6">
+                    <h3>
+                      <a
+                        href="#"
+                        class="block mb-3 font-semibold text-xl text-dark hover:text-primary truncate"
+                        >Cara WFH yang Benar</a
+                      >
+                    </h3>
+                    <p class="font-medium text-base text-secondary mb-6">
+                      Lorem ipsum dolor, sit amet consectetur adipisicing elit.
+                      Porro, aliquam.
+                    </p>
+                    <a
+                      href="#"
+                      class="font-medium text-sm text-white bg-primary py-2 px-4 rounded-lg hover:opacity-80"
+                      >Baca Selengkapnya</a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section> -->
+        <!-- Blog Section End -->
+
+        <!-- Contact Section Start -->
+        <section
+          id="contact"
+          class="bagian pt-36 pb-32 bg-white relative z-[0]"
+        >
+          <div class="container mx-auto">
+            <div class="w-full px-4">
+              <div class="max-w-xl mx-auto text-center mb-16">
+                <h4 class="font-bold uppercase text-lg text-primary mb-2">
+                  contact
+                </h4>
+                <h2
+                  class="font-bold text-dark text-3xl mb-4 sm:text-4xl lg:text-5xl"
+                >
+                  Hubungi Kami
+                </h2>
+                
+              </div>
+            </div>
+
+            <div class="tombol-toko" data-toko></div>
+          </div>
+        </section>
+        <!-- Contact Section End -->
+
+        <!-- Footer Section Start -->
+        <footer class="bg-dark pt-24 pb-12 z-[0]">
+          <div class="container">
+            <div class="flex flex-wrap mx-5">
+              <div
+                class="w-full px-4 mb-12 text-rodokputih font-medium md:w-1/3"
+              >
+                <!-- <h2 class="font-bold text-4xl text-white mb-5">NUR BANNER</h2> -->
+                <img loading="lazy" decoding="async"
+                  src="dist/Image/logonur.png"
+                  alt="logon"
+                  class="w-[7.5rem] h-[3.5rem] mb-7 grayscale-100 opacity-70 hover:grayscale-0 hover:opacity-100 transition-opacity duration-300 ease-linear"
+                />
+                <h3 class="font-bold text-xl mb-2 text-slate-100">
+                  Contact us
+                </h3>
+                <div class="">
+                  <div class="flex gap-3">
+                    <a href="mailto:muhammadhazmiwafifa@gmail.com" class="flex"
+                      ><img loading="lazy" decoding="async"
+                        src="dist/Image/Gmail_icon.svg"
+                        alt="gmail"
+                        class="w-6 h-6 grayscale-100 opacity-45 hover:grayscale-0 scale-none hover:opacity-100 hover:scale-[1.1] trasition-all duration-300 ease-in-out" /></a
+                    ><a href="https://wa.link/o6osmx"
+                      ><img loading="lazy" decoding="async"
+                        src="dist/Image/WhatsApp.svg"
+                        alt="whatsapp"
+                        class="w-6.5 h-6.5 grayscale-100 opacity-45 hover:grayscale-0 scale-none hover:opacity-100 hover:scale-[1.1] trasition-all duration-300 ease-in-out"
+                    /></a>
+                  </div>
+                  <div
+                    class="pt-5 font-medium text-[1rem] text-slate-300 grayscale-100 opacity-75 hover:grayscale-0 scale-none hover:opacity-100 hover:scale-[1.02] trasition-all duration-300 ease-in-out"
+                  >
+                    <a href="https://maps.app.goo.gl/vnFwxzekfwZSmUdj7"
+                      ><span class="font-bold uppercase tracking-[0.1em] flex"
+                        ><img loading="lazy" decoding="async"
+                          src="dist/Image/Google_Maps.svg"
+                          alt="google maps"
+                          class="w-6 h-6 pr-2"
+                        />Office :</span
+                      >
+                      <p class="pt-1.5 text-[0.9rem] font-light">
+                        Ds. Kedondong, <br />Kec. Tulangan Kab. Sidoarjo
+                      </p></a
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="w-full px-4 mb-12 md:w-1/4">
+                <h3 class="font-semibold text-rodokputih text-xl mb-5">
+                  KATEGORI BLOG
+                </h3>
+                <ul class="text-slate-300">
+                  <li>
+                    <a
+                      href="#"
+                      class="inline-block text-base hover:text-primary mb-3"
+                      >DESIGN</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="inline-block text-base hover:text-primary mb-3"
+                      >Teknologi</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="inline-block text-base hover:text-primary mb-3"
+                      >Gaya Hidup</a
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="w-full pt-10 border-t border-slate-700 mx-7">
+              <div class="block items-center justify-center">
+                <div class="flex items-center justify-center mb-5">
+                  <a
+                    href="https://www.linkedin.com/in/muhammad-hazmi-wafi-farisin-87012229a/"
+                    target="blank"
+                    class="sosmed w-9 h-9 mr-3 px-2 py-2 rounded-full flex justify-center items-center border border-slate-400 text-slate-400 hover:border-blue-900 hover:bg-blue-900 hover:w-13 hover:h-13 hover:scale-[1.02] hover:text-white transition-all duration-300 delay-100 ease-in-out"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="200"
+                      height="200"
+                      viewBox="0 0 464 480"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M462 274v170h-98V285q0-67-50-67q-37 0-51 36q-3 7-3 24v166h-99q1-269 0-297h99v42l-1 1h1v-1q32-49 89-49q51 0 82 34t31 100zM58 4Q33 4 17.5 18.5T2 55t15 37t39 15h1q25 0 40.5-15T113 55q-1-22-16-36.5T58 4zM7 444h99V147H7v297z"
+                      />
+                    </svg>
+                  </a>
+                  <!-- Instagram -->
+                  <a
+                    href="https://Instagram.com/nurbanner.sidoarjo"
+                    target="blank"
+                    class="sosmed w-9 h-9 mr-3 px-1 py-1 rounded-full flex justify-center items-center border border-slate-400 text-slate-400 hover:border-pink-500 hover:bg-gradient-to-br from-indigo-500 from-10% via-pink-500 via-30% to-orange-500 to-90% hover:w-13 hover:h-13 hover:scale-[1.02] hover:text-white transition-all duration-300 delay-100 ease-in-out"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="200"
+                      height="200"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12 7.9a4.1 4.1 0 1 0 4.1 4.1A4.09 4.09 0 0 0 12 7.9Zm0 6.77A2.67 2.67 0 1 1 14.67 12A2.67 2.67 0 0 1 12 14.67Zm5.23-6.94a1 1 0 1 1-1-1a1 1 0 0 1 1 1Zm2.71 1a4.71 4.71 0 0 0-1.29-3.35a4.71 4.71 0 0 0-3.35-1.32C14 4 10 4 8.7 4.06a4.73 4.73 0 0 0-3.35 1.29A4.71 4.71 0 0 0 4.06 8.7C4 10 4 14 4.06 15.3a4.71 4.71 0 0 0 1.29 3.35a4.73 4.73 0 0 0 3.35 1.29c1.32.08 5.28.08 6.6 0a4.71 4.71 0 0 0 3.35-1.29a4.71 4.71 0 0 0 1.29-3.35c.06-1.3.06-5.3 0-6.6Zm-1.7 8a2.7 2.7 0 0 1-1.52 1.52a18 18 0 0 1-4.72.32a17.91 17.91 0 0 1-4.71-.32a2.7 2.7 0 0 1-1.52-1.52c-.42-1.06-.33-3.56-.33-4.72s-.09-3.67.33-4.72a2.65 2.65 0 0 1 1.52-1.53A17.91 17.91 0 0 1 12 5.44a18 18 0 0 1 4.72.32a2.7 2.7 0 0 1 1.52 1.52c.42 1.06.32 3.56.32 4.72s.1 3.67-.32 4.72Z"
+                      />
+                    </svg>
+                  </a>
+                  <a
+                    href="https://tiktok.com/@nur.banner"
+                    target="blank"
+                    class="sosmed w-9 h-9 mr-3 px-1.5 py-1.5 rounded-full flex justify-center items-center border border-slate-400 text-slate-400 hover:w-13 hover:h-13 hover:scale-[1.02] hover:border-primary hover:bg-gray-950 hover:text-white transition-all duration-300 delay-100 ease-in-out"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="200"
+                      height="200"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12.438 2.017C13.53 2 14.613 2.008 15.696 2c.067 1.275.525 2.575 1.459 3.475c.933.925 2.25 1.35 3.533 1.492v3.358c-1.2-.042-2.408-.292-3.5-.808c-.475-.217-.917-.492-1.35-.775c-.008 2.433.008 4.866-.017 7.291a6.36 6.36 0 0 1-1.125 3.283c-1.091 1.6-2.983 2.642-4.924 2.675c-1.192.067-2.384-.258-3.4-.858c-1.684-.992-2.867-2.808-3.042-4.758a16 16 0 0 1-.008-1.242c.15-1.583.933-3.1 2.15-4.133c1.383-1.2 3.316-1.775 5.125-1.433c.016 1.233-.034 2.466-.034 3.7c-.825-.267-1.791-.192-2.516.308a2.9 2.9 0 0 0-1.134 1.458c-.175.425-.125.892-.116 1.342c.2 1.366 1.516 2.516 2.916 2.392c.934-.009 1.825-.55 2.309-1.342c.158-.275.333-.559.341-.884c.084-1.491.05-2.975.059-4.466c.008-3.358-.009-6.708.016-10.058"
+                      />
+                    </svg>
+                  </a>
+                  <a
+                    href="https://www.behance.net/nurbanner"
+                    target="blank"
+                    class="sosmed w-9 h-9 mr-3 px-1.5 py-1.5 rounded-full flex justify-center items-center border border-slate-400 text-slate-400 hover:w-13 hover:h-13 hover:scale-[1.02] delay-100 hover:border-[#172afb] hover:bg-[#172afb] hover:text-white transition-all duration-300 ease-in-out"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="200"
+                      height="200"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M10.396 11.519h-.108l.24-.132a2.333 2.333 0 0 0 1.095-1.203a3.464 3.464 0 0 0 .145-1.697a2.815 2.815 0 0 0-1.732-2.297a4.728 4.728 0 0 0-1.925-.385H2v12.354h5.582a9.448 9.448 0 0 0 1.587-.132a3.465 3.465 0 0 0 2.659-1.973a3.741 3.741 0 0 0 .3-2.406a2.694 2.694 0 0 0-1.732-2.13ZM4.9 7.959h2.406a4.67 4.67 0 0 1 1.203.156a1.035 1.035 0 0 1 .794.926a1.9 1.9 0 0 1 0 .746a.999.999 0 0 1-.517.65a2.478 2.478 0 0 1-1.203.264H4.875Zm4.655 6.904a1.395 1.395 0 0 1-1.202 1.13a4.363 4.363 0 0 1-.794.085H4.875v-3.272h2.863a2.72 2.72 0 0 1 .902.156a1.311 1.311 0 0 1 .914 1.203a2.549 2.549 0 0 1 0 .698Zm12.439-.806c.012-.024.012-.048-.024-.024v-1.335a4.379 4.379 0 0 0-.41-1.769a3.729 3.729 0 0 0-1.924-1.852a5.137 5.137 0 0 0-2.947-.289a3.886 3.886 0 0 0-3.212 2.815a6.7 6.7 0 0 0-.144 3.465a3.5 3.5 0 0 0 .866 1.732a4.523 4.523 0 0 0 2.069 1.203a5.45 5.45 0 0 0 2.321.12a4.006 4.006 0 0 0 2.515-1.323a3.165 3.165 0 0 0 .71-1.203a.523.523 0 0 0 .084-.349H19.54a.12.12 0 0 0-.12.072a1.708 1.708 0 0 1-1.203.902a2.681 2.681 0 0 1-1.083 0a1.9 1.9 0 0 1-1.432-1.058a2.406 2.406 0 0 1-.204-.722v-.385Zm-6.352-1.732a4.515 4.515 0 0 1 .193-.566a1.732 1.732 0 0 1 1.576-1.082a2.287 2.287 0 0 1 1.046.144a1.78 1.78 0 0 1 1.13 1.444v.252l-3.945.036a2.099 2.099 0 0 1 0-.228Zm4.415-6.015h-5.004v1.444l5.004-.012Z"
+                      />
+                    </svg>
+                  </a>
+                </div>
+
+                <p class="text-center text-base text-white">
+                  Dibuat oleh Hazmi
+                </p>
+              </div>
+            </div>
+          </div>
+        </footer>
+        <!-- Footer Section End -->
+      </div>
+    </div>
+
+    <!-- GSAP Script -->
+    <script src="dist/js/vendor/gsap.min.js"></script>
+    <script src="dist/js/vendor/Draggable.min.js"></script>
+    <script src="dist/js/vendor/InertiaPlugin.min.js"></script>
+    <script src="dist/js/vendor/SplitText.min.js"></script>
+    <script src="dist/js/vendor/ScrollTrigger.min.js"></script>
+    <script src="dist/js/vendor/MorphSVGPlugin.min.js"></script>
+    <script src="dist/js/vendor/MotionPathPlugin.min.js"></script>
+    <script src="dist/js/vendor/Flip.min.js"></script>
+    <script src="dist/js/vendor/PixiPlugin.min.js"></script>
+    <!-- ScrollSmoother requires ScrollTrigger -->
+    <script src="dist/js/vendor/ScrollSmoother.min.js"></script>
+    <script src="dist/js/vendor/ScrollToPlugin.min.js"></script>
+    <script src="dist/js/vendor/CustomEase.min.js"></script>
+
+    <!-- Tailwind Script -->
+    <script src="dist/js/script.js"></script>
+    <!-- Tambahan -->
+    <script src="dist/js/loader.js"></script>
+    <script src="dist/js/cahaya-setelan.js?v=37"></script>
+    <script src="dist/js/aurora.js"></script>
+    </script>
+    <script src="dist/js/transisi.js"></script>
+    
+    <script type="module" src="dist/js/tombol-toko.js"></script>
+    <script src="dist/js/glow.js"></script>
+    <script src="dist/js/cahaya3d.js?v=37"></script>
+  <script src="dist/js/gerak.js?v=31"></script>
+<script src="dist/js/pendar-hero.js?v=34"></script>
+</body>
+</html>

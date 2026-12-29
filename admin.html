@@ -1,0 +1,88 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"><title>Admin Nur Banner</title>
+<link rel="stylesheet" href="dist/css/glow.css?v=31"><link rel="stylesheet" href="dist/css/panel.css"><link rel="stylesheet" href="dist/css/tombol.css?v=31"><body class="halaman-glow">
+<div class="admin"><div class="atas"><img src="dist/Image/logonur.png" alt="Nur Banner"><a class="pil" href="portfolio.html">← Kembali ke Portofolio</a></div>
+<header><small>PANEL ADMIN • KELOLA PORTOFOLIO</small><h1>Upload Karya</h1><p>Tambah, ubah, atau hapus karya yang tampil di portofolio</p></header>
+<form id="f" class="kartu"><div class="grid">
+<label class="penuh">Token GitHub<input name="token" type="password" required></label>
+<label>Judul<input name="judul" required></label>
+<label>Klien<input name="klien" required></label>
+<label>Kategori<select name="kategori"><option>Banner promosi</option><option>Banner vertikal</option><option>Banner horizontal</option><option>Poster promosi</option><option>Konten media sosial</option><option>Video reel</option></select></label>
+<label class="penuh">Deskripsi<textarea name="teks" rows="6" required></textarea></label>
+<label>Warna latar<input name="bg" type="color" value="#0a1930"></label>
+<label>Gambar, atau video reel MP4/WebM (maks. 20 MB)<input name="berkas" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"></label>
+<div class="penuh"><button class="pil">Simpan Karya →</button> <button class="pil" type="reset">Batal</button></div></div><p id="status" role="status"></p></form>
+<h2>Edit atau Hapus</h2><button class="pil" id="muat" type="button">Tampilkan daftar karya</button><ul id="daftar" class="kartu"></ul></div>
+<script>
+const API = "https://api.github.com/repos/hazmiwafifa/nurbanner/contents/";
+const status = document.getElementById("status"), tombol = f.querySelector("button");
+let edit = null; // nama file karya yang sedang diedit
+const auth = () => ({ Authorization: "Bearer " + f.elements.token.value });
+async function kirim(path, content, sha) {
+  const r = await fetch(API + path, { method: "PUT", headers: auth(), body: JSON.stringify({ message: "Perbarui karya", content, sha }) });
+  if (!r.ok) throw new Error("GitHub menolak (" + r.status + "). Periksa token dan izinnya.");
+}
+async function baca() {
+  const r = await fetch(API + "dist/data/karya.json", { headers: auth(), cache: "no-store" });
+  if (!r.ok) throw new Error("Data karya tidak bisa dibaca (" + r.status + "). Periksa token.");
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0)))) };
+}
+const simpan = (data, sha) => kirim("dist/data/karya.json", btoa(Array.from(new TextEncoder().encode(JSON.stringify(data, null, 1)), (b) => String.fromCharCode(b)).join("")), sha);
+
+async function tampil() {
+  const { data } = await baca();
+  daftar.replaceChildren(...data.map((k) => {
+    const li = document.createElement("li");
+    li.append(k.judul + " (" + k.klien + ") ");
+    for (const aksi of ["Edit", "Hapus"]) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: aksi, className: "btn-glow" });
+      b.onclick = async () => {
+        if (aksi === "Edit") {
+          edit = k.file;
+          for (const n of ["judul", "klien", "kategori", "teks", "bg"]) f.elements[n].value = k[n];
+          status.textContent = "Mengedit " + k.judul + ". Kosongkan file jika gambar tetap.";
+          return f.scrollIntoView();
+        }
+        if (b.textContent !== "Yakin hapus?") return (b.textContent = "Yakin hapus?");
+        try {
+          const kini = await baca();
+          await simpan(kini.data.filter((x) => x.file !== k.file), kini.sha);
+          await tampil();
+        } catch (err) { status.textContent = err.message; }
+      };
+      li.append(b, " ");
+    }
+    return li;
+  }));
+}
+f.elements.berkas.onchange = () => { if (f.elements.berkas.files[0]?.type.startsWith("video/")) f.elements.kategori.value = "Video reel"; };
+muat.onclick = () => tampil().catch((err) => (status.textContent = err.message));
+f.onreset = () => { edit = null; status.textContent = ""; };
+
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  const d = new FormData(f), file = d.get("berkas");
+  if (!edit && !file.size) return (status.textContent = "Pilih gambar atau video dulu.");
+  if (file.size > 20e6) return (status.textContent = "File terlalu besar. Maksimal 20 MB.");
+  tombol.disabled = true; status.textContent = "Menyimpan…";
+  try {
+    let nama = edit;
+    if (file.size) {
+      nama = Date.now() + "-" + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      const base64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(file); });
+      await kirim("dist/Image/" + nama, base64);
+    }
+    const { data, sha } = await baca();
+    const baru = { file: nama, ukuranCetak: "" };
+    for (const n of ["judul", "klien", "kategori", "teks", "bg"]) baru[n] = d.get(n);
+    const i = data.findIndex((x) => x.file === edit);
+    if (i >= 0) data[i] = { ...data[i], ...baru, px: file.size ? undefined : data[i].px };
+    else data.push(baru);
+    await simpan(data, sha);
+    const token = f.elements.token.value;
+    f.reset(); f.elements.token.value = token;
+    status.textContent = "Tersimpan. Perubahan muncul setelah situs selesai diperbarui.";
+  } catch (err) { status.textContent = err.message; }
+  tombol.disabled = false;
+};
+</script><script src="dist/js/glow.js"></script><script src="dist/js/vendor/gsap.min.js"></script><script src="dist/js/aurora.js"></script><script type="module" src="dist/js/latar.js"></script><script src="dist/js/gerak.js?v=31"></script><link rel="stylesheet" href="dist/css/admin-kaca.css?v=32"><script src="dist/js/admin-kategori.js?v=32"></script></body></html>
