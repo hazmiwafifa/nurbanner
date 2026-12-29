@@ -1,4 +1,4 @@
-import { SETEL } from "./pengaturan.js?v=38";
+import { SETEL } from "./pengaturan.js?v=39";
 import { TOKO } from "./toko.js";
 // Galeri portfolio 3D bergelombang (Three.js)
 import * as THREE from "three";
@@ -81,7 +81,7 @@ const fragmentShader = `
     vec2 uv = (vUv - 0.5) * uCover + 0.5;
     vec4 c = texture2D(map, uv);
     if (uVideo > 0.5) c.rgb = mix(pow(c.rgb * 0.9478672986 + 0.0521327014, vec3(2.4)), c.rgb * 0.0773993808, vec3(lessThanEqual(c.rgb, vec3(0.04045))));
-    float warna = max(max(uHover, uOpen), smoothstep(0.1, 0.8, uFokus));
+    float warna = max(uHover, uOpen); // semua abu-abu, berwarna saat disorot atau dibuka
     float abu = dot(c.rgb, vec3(0.299, 0.587, 0.114));
     vec3 rgb = mix(vec3(abu) * 0.22, c.rgb, warna);
     rgb = mix(rgb, vec3(abu) * 0.6, uRedup);
