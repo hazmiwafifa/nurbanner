@@ -16,9 +16,14 @@
 
   const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const fs = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
     uniform vec2 r, m, dorong; uniform float t, laju, kuat, porsiMerah; uniform vec3 uBiru, uMerah;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    // tanpa sin(): hasilnya tetap acak di GPU ponsel
+    float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){
       vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
@@ -37,6 +42,8 @@
       float asap=smoothstep(.2,.9,n);
       // pekat di kiri dan kanan, tengah nyaris hitam
       float tepi=smoothstep(.12,.5,abs(uv.x-.5)+(q.x-.5)*.22);
+      // layar tegak (HP): asap juga mengisi atas dan bawah
+      if(r.y>r.x) tepi=max(tepi,smoothstep(.16,.46,abs(uv.y-.5)+(s.x-.5)*.3));
       tepi=max(tepi,dekat*min(laju,1.)*.55);
       float merah=smoothstep(1.-porsiMerah-.12,1.-porsiMerah+.22,s.y+(q.y-.5)*.5);
       vec3 warna=mix(uBiru,uMerah,merah);

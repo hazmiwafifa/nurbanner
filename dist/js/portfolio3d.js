@@ -51,6 +51,39 @@ function sampulDariVideo(src) {
   });
 }
 
+// Pratinjau bergerak (seperti GIF) untuk video di galeri: klip 4 detik, kecil, tanpa suara.
+// Selama klip belum bisa diputar, yang tampil sampul dengan tanda play.
+function buatPratinjau(src, sampul) {
+  const c = document.createElement("canvas");
+  c.width = 360;
+  c.height = Math.round((360 * sampul.height) / sampul.width);
+  const g = c.getContext("2d");
+  g.drawImage(sampul, 0, 0, c.width, c.height);
+  gambarPlay(c);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  const el = Object.assign(document.createElement("video"), { muted: true, defaultMuted: true, loop: true, playsInline: true, preload: "auto" });
+  el.setAttribute("playsinline", "");
+  // video baru dari admin belum punya klip pratinjau: pakai video aslinya, 4 detik pertama
+  el.onerror = () => { el.onerror = null; el.src = src; el.ontimeupdate = () => el.currentTime > 4 && (el.currentTime = 0); };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) el.src = src.replace(/\.\w+$/, "-pratinjau.mp4");
+  let waktu = -1;
+  return {
+    tex,
+    jalan(boleh) {
+      if (!el.getAttribute("src")) return;
+      if (!boleh) { if (!el.paused) el.pause(); return; }
+      if (el.paused) el.play().catch(() => {});
+      if (el.readyState < 2 || Math.abs(el.currentTime - waktu) < 0.08) return; // sekitar 12 fps
+      waktu = el.currentTime;
+      g.drawImage(el, 0, 0, c.width, c.height);
+      tex.needsUpdate = true;
+    },
+  };
+}
+
 // Kecilkan gambar besar sebelum dikirim ke GPU
 function muat(k) {
   return new Promise((ok, gagal) => {
@@ -64,10 +97,9 @@ function muat(k) {
       c.width = Math.round(img.width * s);
       c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      if (video) gambarPlay(c);
       const tex = new THREE.CanvasTexture(c);
       tex.anisotropy = 4;
-      ok({ tex, rasio: img.width / img.height, video });
+      ok({ tex, rasio: img.width / img.height, video, pratinjau: video && buatPratinjau(video, c) });
     };
     img.onerror = video ? () => sampulDariVideo(video).then((url) => (img.src = url), gagal) : gagal;
     if (video) img.onerror = ((cadangan) => () => { img.onerror = gagal; cadangan(); })(img.onerror);
@@ -150,7 +182,6 @@ async function mulai() {
       <h2></h2>
       <p class="p3d-teks"></p>
       <dl></dl>
-      <button type="button" class="p3d-suara btn-glow btn-kecil" data-aksi="putar" hidden>Putar video</button>
       <a class="p3d-pesan btn-glow btn-wa" target="_blank" rel="noopener">Pesan desain seperti ini</a>
       <div class="p3d-nav">
         <button type="button" data-aksi="prev" aria-label="Karya sebelumnya" title="Karya sebelumnya">
@@ -291,13 +322,11 @@ async function mulai() {
   }
 
   const info = root.querySelector(".p3d-info");
-  const tombolPutar = info.querySelector(".p3d-suara");
   // Satu pemutar saja; dibuat saat play ditekan, dibuang saat pindah atau ditutup
   let pemutar = null;
   const pasang = (it, tex, v) => { it.u.map.value = tex; it.u.uVideo.value = v; };
   function hentikanVideo() {
-    tombolPutar.textContent = "Putar video";
-    root.querySelector(".p3d-main")?.classList.remove("jalan");
+    ikonVideo(false);
     if (!pemutar) return;
     const { el, it, sampul, tex } = pemutar;
     pemutar = null;
@@ -318,9 +347,9 @@ async function mulai() {
     const tex = new THREE.VideoTexture(el);
     tex.colorSpace = THREE.SRGBColorSpace;
     pemutar = { el, it, tex, sampul: it.u.map.value };
-    tombolPutar.textContent = "Memuat…";
-    el.onplaying = () => { if (pemutar?.el === el) { pasang(it, tex, 1); tombolPutar.textContent = "Jeda video"; tombolMain.classList.add("jalan"); } };
-    el.onpause = () => { if (pemutar?.el === el) tombolPutar.textContent = "Putar video"; tombolMain.classList.remove("jalan"); };
+    tombolMain.classList.add("muat");
+    el.onplaying = () => { if (pemutar?.el === el) { pasang(it, tex, 1); ikonVideo(true); } };
+    el.onpause = () => { if (pemutar?.el === el) ikonVideo(false); };
     el.play().catch(() => { if (pemutar?.el === el) hentikanVideo(); });
   }
   const judulHover = root.querySelector(".p3d-judul-hover");
@@ -339,11 +368,11 @@ async function mulai() {
 
     if (button.dataset.aksi === "tutup") // silang tipis menjadi silang tebal
       morph.to(icon, { strokeWidth: 4, duration: 0.38, ease: "back.out(3)" }, 0);
-    button.addEventListener("pointerenter", () => morph.play());
+    button.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && morph.play());
     button.addEventListener("pointerleave", () => {
       if (!button.matches(":focus")) morph.reverse();
     });
-    button.addEventListener("focus", () => morph.play());
+    button.addEventListener("focus", () => button.matches(":focus-visible") && morph.play());
     button.addEventListener("blur", () => morph.reverse());
   });
 
@@ -436,26 +465,36 @@ async function mulai() {
     document.body.append(d);
     d.showModal();
   }
-  // Bintang biru-pink menyebar berputar dari bawah judul
+  // Bintang (gambar yang sama dengan hero) menyebar berputar dari belakang tombol play/jeda
   function bintang() {
-    if (tenang) return;
-    const r = info.querySelector("h2").getBoundingClientRect();
+    if (tenang || tombolMain.hidden) return;
     for (let n = 0; n < 10; n++) {
       const b = document.createElement("i");
-      b.className = "p3d-bintang";
-      b.style.left = r.left + Math.min(r.width, 220) / 2 + "px";
-      b.style.top = r.bottom + "px";
-      document.body.append(b);
-      const a = (n / 10) * Math.PI * 2, jauh = 50 + Math.random() * 60;
+      b.className = "p3d-bintang" + (n % 2 ? " dua" : "");
+      b.style.left = tombolMain.style.left;
+      b.style.top = tombolMain.style.top;
+      root.append(b);
+      const a = (n / 10) * Math.PI * 2, jauh = 58 + Math.random() * 52;
       b.animate([
         { transform: "translate(-50%,-50%) scale(.3) rotate(0deg)", opacity: 1 },
         { transform: `translate(calc(-50% + ${Math.cos(a) * jauh}px), calc(-50% + ${Math.sin(a) * jauh}px)) scale(1) rotate(270deg)`, opacity: 0 },
       ], { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => b.remove();
     }
   }
+  const IKON_PLAY = "M7 5L13 8.5L13 15.5L7 19ZM13 8.5L19 12L19 12L13 15.5Z";
+  const IKON_JEDA = "M7 5L10 5L10 19L7 19ZM14 5L17 5L17 19L14 19Z";
   const tombolMain = Object.assign(document.createElement("button"), { type: "button", className: "p3d-main", hidden: true });
-  tombolMain.setAttribute("aria-label", "Putar atau jeda video");
-  tombolMain.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
+  tombolMain.setAttribute("aria-label", "Putar video");
+  tombolMain.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON_PLAY}"/></svg>`;
+  // ikon diubah lewat atribut SVG (CSS "d" tidak jalan di Safari/iPad)
+  function ikonVideo(jalan) {
+    tombolMain.classList.remove("muat");
+    tombolMain.classList.toggle("jalan", jalan);
+    tombolMain.setAttribute("aria-label", jalan ? "Jeda video" : "Putar video");
+    const path = tombolMain.querySelector("path"), d = jalan ? IKON_JEDA : IKON_PLAY;
+    if (window.MorphSVGPlugin) gsap.to(path, { morphSVG: d, duration: 0.3, overwrite: true });
+    else path.setAttribute("d", d);
+  }
   tombolMain.onpointerdown = tombolMain.onpointerup = (e) => e.stopPropagation();
   tombolMain.onclick = () => { putarVideo(aktif); bintang(); };
   root.append(tombolMain);
@@ -479,7 +518,6 @@ async function mulai() {
     });
     navButtons.forEach((t) => (t.disabled = !putar && ((t.dataset.aksi === "prev" && i === ada[0]) || (t.dataset.aksi === "next" && i === ada[ada.length - 1]))));
     hentikanVideo();
-    tombolPutar.hidden = !item[i].video;
     isiInfo(i);
     tombolMain.hidden = !item[i].video;
     if (item[i].video) {
@@ -526,7 +564,6 @@ async function mulai() {
     if (aksi === "prev") pindah(-1);
     if (aksi === "next") pindah(1);
     if (aksi === "tutup") tutup();
-    if (aksi === "putar") putarVideo(aktif);
   });
   // ----------------------------------
 
@@ -642,7 +679,7 @@ async function mulai() {
     if (!tekan) return;
     if (!tekan.geser) {
       const i = diBawah(e.clientX, e.clientY);
-      if (i >= 0 && i === aktif) item[i].video ? putarVideo(i) : bukaZoom(i);
+      if (i >= 0 && i === aktif) item[i].video ? (putarVideo(i), bintang()) : bukaZoom(i);
       else if (i >= 0) buka(i);
       else tutup();
     }
@@ -780,6 +817,15 @@ async function mulai() {
         c.u.uAlpha.value = (1 - adaDetail) * it.a * salinAlpha;
         if (it.lolos) kotak.push(kotakKartu(i, n, x, y, lebar, h, gel));
       });
+    });
+    // galeri: kartu video bergerak; mode detail: sampul diam sampai tombol play ditekan
+    item.forEach((it, i) => {
+      const p = aset[i].pratinjau;
+      if (!p) return;
+      const galeri = aktif < 0;
+      p.jalan(galeri && it.lolos && !document.hidden);
+      for (const u of [it.u, ...it.salinan.map((c) => c.u)])
+        if (u.uVideo.value < 0.5) u.map.value = galeri ? p.tex : aset[i].tex;
     });
     renderer.render(scene, camera);
     if (!sudahMemberiTandaSiap) {

@@ -12,7 +12,7 @@
 <label>Gambar, atau video reel MP4/WebM (otomatis dikompres, maks. 100 MB)<input name="berkas" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"></label>
 <div class="penuh"><button class="pil">Simpan Karya →</button> <button class="pil" type="reset">Batal</button></div></div><p id="status" role="status"></p></form>
 <h2>Edit atau Hapus</h2><button class="pil" id="muat" type="button">Tampilkan daftar karya</button><ul id="daftar" class="kartu"></ul></div>
-<script src="dist/js/admin-kompres.js?v=42"></script>
+<script src="dist/js/admin-kompres.js?v=49"></script>
 <script>
 const API = "https://api.github.com/repos/hazmiwafifa/nurbanner/contents/";
 const status = document.getElementById("status"), tombol = f.querySelector("button");
@@ -81,6 +81,8 @@ f.onsubmit = async (e) => {
       const base64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(blob); });
       await kirim("dist/Image/" + nama, await base64(hasil.blob));
       if (hasil.sampul) await kirim("dist/Image/" + dasar + ".jpg", await base64(hasil.sampul));
+      if (hasil.pratinjau) await kirim("dist/Image/" + dasar + "-pratinjau.mp4", await base64(hasil.pratinjau));
+      else if (hasil.sampul) info += " Klip pratinjau tidak bisa dibuat di browser ini; galeri memakai video aslinya.";
     }
     const { data, sha } = await baca();
     const baru = { file: nama, ukuranCetak: "" };

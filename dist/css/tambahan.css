@@ -223,13 +223,12 @@ body.p3d-aktif #p3d { visibility: visible; }
 :is(#home, #about, #portfolio, #clients, #services, #contact)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(45% 55% at 25% 30%, var(--a1), transparent), radial-gradient(40% 50% at 75% 45%, var(--a2), transparent), radial-gradient(45% 45% at 50% 75%, var(--a3), transparent);
   background-size: 160% 160%; background-repeat: no-repeat;
+  animation: aurora-gerak 14s ease-in-out infinite alternate;
   -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 @keyframes aurora-gerak { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }
 @media (prefers-reduced-motion: reduce) { :is(#home, #about, #portfolio, #clients, #services, #contact)::before { animation: none; } }
 
 /* video reel dan tombol panah di ujung deretan */
-.p3d-info .p3d-suara { align-self: flex-start; margin-top: 14px; }
-.p3d-info .p3d-suara[hidden] { display: none; }
 .p3d-nav button:disabled { opacity: .35; cursor: default; pointer-events: none; }
 
 /* menu kategori geser */
@@ -253,10 +252,11 @@ body.p3d-aktif #aurora { z-index: 0; }
 .p3d-main { position: absolute; z-index: 5; translate: -50% -50%; width: 68px; height: 68px; border: 0; border-radius: 50%; background: #000a; display: grid; place-items: center; cursor: pointer; }
 .p3d-main[hidden] { display: none; }
 .p3d-main svg { width: 30px; height: 30px; fill: #fff; }
-.p3d-main path { d: path("M7 5L13 8.5L13 15.5L7 19ZM13 8.5L19 12L19 12L13 15.5Z"); transition: d .35s ease-out; }
-.p3d-main:is(:hover, :focus-visible, .jalan) path { d: path("M7 5L10 5L10 19L7 19ZM14 5L17 5L17 19L14 19Z"); }
-.p3d-main.jalan:not(:hover, :focus-visible) { opacity: .35; }
-.p3d-bintang { position: fixed; z-index: 1001; width: 18px; height: 18px; pointer-events: none; background: linear-gradient(#8ff0ff, #ff4f9a); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.p3d-main.jalan:not(:focus-visible) { opacity: .45; }
+.p3d-main.muat::after { content: ""; position: absolute; inset: -5px; border: 3px solid transparent; border-top-color: #8ff0ff; border-radius: 50%; animation: p3d-muat .8s linear infinite; }
+@keyframes p3d-muat { to { rotate: 1turn; } }
+.p3d-bintang { position: absolute; z-index: 4; width: 24px; height: 24px; pointer-events: none; background: url("../Image/Bintang1.png") center / contain no-repeat; }
+.p3d-bintang.dua { width: 18px; height: 18px; background-image: url("../Image/Bintang2.png"); }
 @media (max-width: 767px) {
   .p3d-info { bottom: 0; height: calc(100dvh - 38dvh - 100px); }
   body:has(#p3d.detail) #head { display: none; }

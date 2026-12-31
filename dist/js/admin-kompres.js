@@ -67,5 +67,43 @@
     }
   }
 
-  window.kompres = (file, lapor) => (file.type.startsWith("video/") ? video(file, lapor) : gambar(file));
+  // Klip pratinjau untuk galeri (seperti GIF): 4 detik pertama, lebar 360 px, tanpa suara
+  async function pratinjau(file) {
+    const tipe = window.MediaRecorder && ["video/mp4;codecs=avc1.4d0028", "video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1"].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!tipe) return null;
+    const v = Object.assign(document.createElement("video"), { src: URL.createObjectURL(file), muted: true, playsInline: true, preload: "auto" });
+    let ulang;
+    try {
+      await new Promise((ok, gagal) => { v.onloadeddata = ok; v.onerror = gagal; });
+      const c = kanvas(v, v.videoWidth, v.videoHeight, (360 * Math.max(v.videoWidth, v.videoHeight)) / v.videoWidth), x = c.getContext("2d");
+      x.drawImage(v, 0, 0, c.width, c.height);
+      const rekam = new MediaRecorder(c.captureStream(12), { mimeType: tipe, videoBitsPerSecond: 300000 });
+      const potongan = [];
+      rekam.ondataavailable = (e) => e.data.size && potongan.push(e.data);
+      const selesai = new Promise((ok, gagal) => { rekam.onstop = ok; rekam.onerror = gagal; });
+      await v.play();
+      rekam.start();
+      ulang = setInterval(() => {
+        x.drawImage(v, 0, 0, c.width, c.height);
+        if ((v.currentTime >= 4 || v.ended) && rekam.state === "recording") rekam.stop();
+      }, 1000 / 12);
+      await selesai;
+      return potongan.length ? new Blob(potongan, { type: "video/mp4" }) : null;
+    } catch {
+      return null; // gagal membuat pratinjau tidak boleh menggagalkan unggahan
+    } finally {
+      clearInterval(ulang);
+      v.pause();
+      URL.revokeObjectURL(v.src);
+      v.removeAttribute("src");
+    }
+  }
+
+  window.kompres = async (file, lapor) => {
+    if (!file.type.startsWith("video/")) return gambar(file);
+    const hasil = await video(file, lapor);
+    lapor("Membuat klip pratinjau. Jangan pindah tab.");
+    hasil.pratinjau = await pratinjau(file);
+    return hasil;
+  };
 })();

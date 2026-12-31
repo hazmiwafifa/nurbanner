@@ -3,33 +3,39 @@
   const S = window.CAHAYA;
   const [home, about, portfolio, clients] = ["home", "about", "portfolio", "clients"].map((id) => document.getElementById(id));
   if (!S || !home || !about || !portfolio) return;
-  // HP: 7 kanvas layar penuh terlalu berat, jadi tidak dibuat
-  if (matchMedia("(max-width: 767px), (pointer: coarse)").matches) return;
+  // HP/tablet: versi ringan. Satu kanvas saja (bukan 5), tanpa blur dan mask, resolusi 1x, 30 fps
+  const ringan = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+  let satu = null;
   const hp = () => innerWidth < 768;
   const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function kanvas(id, z, campurMode = "screen") {
+    if (satu) return satu;
     const c = document.createElement("canvas");
     c.id = id;
     c.setAttribute("aria-hidden", "true");
     c.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:${z};mix-blend-mode:${campurMode}`;
     const tepi = `linear-gradient(90deg, transparent, #000 ${S.aliran.tepi}%, #000 ${100 - S.aliran.tepi}%, transparent), linear-gradient(transparent, #000 ${S.aliran.tepi}%)`;
-    Object.assign(c.style, { maskImage: tepi, webkitMaskImage: tepi, maskComposite: "intersect", webkitMaskComposite: "source-in" });
+    if (!ringan) Object.assign(c.style, { maskImage: tepi, webkitMaskImage: tepi, maskComposite: "intersect", webkitMaskComposite: "source-in" });
     document.body.appendChild(c);
-    return c.getContext("2d");
+    const x2d = c.getContext("2d");
+    if (ringan) satu = x2d;
+    return x2d;
   }
   const byg = kanvas("cahaya-bayang", 40, "screen"), blk = kanvas("cahaya-belakang", 41), dpn = kanvas("cahaya-depan", 42, "normal");
   let ctx = blk;
   const prt = kanvas("cahaya-porto", 41), buram = kanvas("cahaya-porto-buram", 41);
   const bentukMask = "radial-gradient(ellipse 62% 66% at 50% 46%, ";
   const pakaiMask = (c, m) => Object.assign(c.canvas.style, { maskImage: m, webkitMaskImage: m, maskComposite: "add", webkitMaskComposite: "source-over" });
-  pakaiMask(prt, bentukMask + "#000 48%, transparent 92%)");
-  pakaiMask(buram, bentukMask + "transparent 48%, #000 92%)");
-  buram.canvas.style.filter = "blur(9px)";
-  byg.canvas.style.filter = "blur(16px)";
+  if (!ringan) {
+    pakaiMask(prt, bentukMask + "#000 48%, transparent 92%)");
+    pakaiMask(buram, bentukMask + "transparent 48%, #000 92%)");
+    buram.canvas.style.filter = "blur(9px)";
+    byg.canvas.style.filter = "blur(16px)";
+  }
   let W, H, laju = 0, denyut = 0;
   function resize() {
     W = innerWidth; H = innerHeight;
-    const d = Math.min(devicePixelRatio || 1, hp() ? 1.25 : 1.5);
+    const d = ringan ? 1 : Math.min(devicePixelRatio || 1, hp() ? 1.25 : 1.5);
     for (const x of [byg, blk, dpn, prt, buram]) { x.canvas.width = W * d; x.canvas.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
   }
   addEventListener("resize", resize);
@@ -198,10 +204,11 @@
     const jauh = (u) => 1 + dekat * Math.pow(1 - jepit(u / 0.6), 2);
     const awalPudar = dekat ? 0.05 : F.pudar, pudar = (u) => halus(u / awalPudar) * halus((1.02 - u) * 14);
     const di = ukur(jalur), t = Array.from({ length: 240 }, (_, i) => di(i / 239));
-    for (let ulang = 0; ulang < F.lengkung * 8; ulang++) // haluskan belokan tajam, ujung tetap
+    for (let ulang = 0; ulang < F.lengkung * (ringan ? 3 : 8); ulang++) // haluskan belokan tajam, ujung tetap
       for (let i = 1; i < 239; i++) t[i] = [0, 1].map((k) => (t[i - 1][k] + 2 * t[i][k] + t[i + 1][k]) / 4);
     daftarArus.push(t);
     if (F.debu) debu(t, lebar, benih); // butiran diam (mati secara default)
+    if (!ringan) {
     byg.lineCap = byg.lineJoin = "round"; // glow biru di belakang arus: lapis lebar + lapis rapat
     const G0 = F.bayangan, kuat = (G0.terang + G0.denyut * denyut) * alfa;
     for (const [tebal, bagian] of [[1.5, 0.55], [0.55, 1]]) {
@@ -209,6 +216,7 @@
       byg.beginPath();
       for (let i = dekat ? 0 : 50; i < 225; i += 3) byg.lineTo(t[i][0], t[i][1]);
       byg.stroke();
+    }
     }
     alfa *= 0.82 + 0.3 * denyut; // serat ikut berdetak
     const skala = ctx.getTransform().a;
@@ -281,7 +289,7 @@
   // ---------- Butiran lepas: melayang, lalu tersedot bila dekat arus ----------
   const lepas = [];
   function butiranLepas(waktu, dt, alfa) {
-    const jumlah = Math.round((hp() ? F.lepasHp : F.lepas) * S.volume.jumlah);
+    const jumlah = Math.round((ringan || hp() ? F.lepasHp : F.lepas) * S.volume.jumlah);
     const baru = (i) => ({ x: Math.random() * W, y: scrollY + Math.random() * H, umur: 0, arus: null, z: acak(i + 9) });
     for (let i = 0; i < jumlah; i++) {
       const b = lepas[i] || (lepas[i] = baru(i));
@@ -453,7 +461,7 @@
   addEventListener("pointermove", (e) => { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; }, { passive: true });
   function gambar(ms) {
     if (!tenang) requestAnimationFrame(gambar);
-    if (document.hidden) return;
+    if (document.hidden || (ringan && ms - lalu < 32)) return;
     const dtAsli = Math.min(0.25, (ms - lalu) / 1000), dt = Math.min(0.05, dtAsli); lalu = ms;
     const lembut = tenang ? 1 : 1 - Math.exp(-dt / S.scrollHalus);
     gulir += (scrollY - gulir) * lembut;
@@ -482,7 +490,7 @@
       const P = (r, q) => [r.left + r.width * q[0], r.top + geser + r.height * q[1]];
       const jalur = (titik2, diAbout, ujung) => [...titik2.map((q) => P(h, q)), ...diAbout.map((q) => P(a, q)), ...ujung.map((q) => [ox + q[0] * R, oy + q[1] * R]), [ox, oy]];
       const n = hp() ? B.jumlahHp : B.jumlah;
-      const serat_ = hp() ? F.jumlahHp : F.jumlah, lebar = F.lebar * (hp() ? 0.6 : 1);
+      const serat_ = ringan || hp() ? F.jumlahHp : F.jumlah, lebar = F.lebar * (hp() ? 0.6 : 1);
       ctx = blk; aliran(jalur(B.jalurBelakang, [[0.45, 0.2]], [[-1.6, -1]]), serat_, lebar, waktu, 100, akhir);
       ctx = dpn; aliran(jalur(B.jalurDepan, [[0.74, 0.2]], [[-1.2, 1]]), serat_, lebar * 0.8, waktu, 5000, akhir * 0.85);
     }
@@ -491,7 +499,7 @@
       const P = (r, x, y) => [r.left + r.width * x, r.top + r.height * y];
       const L = (x, y) => [ox + x * R, oy + y * R]; // titik relatif terhadap bola (satuan jari-jari)
       // beberapa arus deras, masing-masing punya lintasan sendiri menuju bola
-      const D = S.arusDeras, n = hp() ? D.jumlahHp : D.jumlah;
+      const D = S.arusDeras, n = ringan || hp() ? D.jumlahHp : D.jumlah;
       D.jalur.forEach((j, i) => {
         if (j.port) { // lengkung perspektif di section Portfolio, x dan y: bagian dari layar
           const jalurP = [...j.port.map(([x, y]) => [W * x, po.top + H * y]), ...j.akhir.map(([x, y]) => [ox + x * R, oy + y * R]), [ox, oy]];
@@ -515,9 +523,9 @@
         c.beginPath(); c.arc(ox, oy, R * S.bola.bersih, 0, 6.3); c.fill();
         c.globalCompositeOperation = "lighter";
       }
-      buram.drawImage(prt.canvas, 0, 0, W, H);
+      if (!ringan) buram.drawImage(prt.canvas, 0, 0, W, H);
       ikutGambar(waktu, dtAsli, akhir);
-      distorsiGambar(dtAsli);
+      if (!ringan) distorsiGambar(dtAsli);
     }
     ctx = dpn; butiranLepas(waktu, dtAsli, akhir);
     ctx = blk;
