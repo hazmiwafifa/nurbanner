@@ -1,14 +1,16 @@
 // PENGATURAN ANIMASI GALERI. Ubah angkanya, simpan, lalu muat ulang halaman.
 export const SETEL = {
   licin: 0.93,        // scroll: 0.90 cepat berhenti, 0.97 sangat licin
-  lebarStrip: 0.22,   // lebar gambar di samping (bagian dari tingginya)
-  sela: 8,            // jarak antar gambar di komputer (px)
-  selaHp: 5,          // sama, untuk HP
-  radiusFokus: 3.5,   // lebar ombak, dalam satuan kartu (2 = sempit, 5 = lebar)
-  besarLebar: 0.45,   // tambahan lebar gambar tengah saat ombak penuh (0.45 = 45%)
-  besarTinggi: 0.26,  // tambahan tinggi gambar tengah saat ombak penuh
+  lebarStrip: 0.26,   // lebar gambar di samping (bagian dari tingginya)
+  sela: 14,            // jarak antar gambar di komputer (px)
+  selaHp: 8,          // sama, untuk HP
+  radiusFokus: 4.5,   // lebar ombak, dalam satuan kartu (2 = sempit, 5 = lebar)
+  besarLebar: 0.62,   // tambahan lebar gambar tengah saat ombak penuh (0.62 = 62%)
+  besarTinggi: 0.3,   // tambahan tinggi gambar tengah saat ombak penuh
   warnaDiam: 0,       // warna saat diam (0 = abu-abu, 0.6 = gambar tengah berwarna)
-  peka: 11,           // makin kecil, ombak makin mudah tinggi
+  rapat: 0.34,        // lembaran sisi belakang menumpuk (0 = tidak)
+  kedalaman: 0.34,    // kuatnya lengkung 3D (0 = datar)
+  peka: 17,           // makin kecil, ombak makin mudah tinggi
   naik: 9,            // kecepatan ombak muncul
   turun: 4,           // kecepatan ombak mereda (kecil = lebih lembut)
   kuatScroll: 1.2,    // jarak geser tiap scroll

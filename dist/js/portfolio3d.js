@@ -1,4 +1,4 @@
-import { SETEL } from "./pengaturan.js?v=38";
+import { SETEL } from "./pengaturan.js?v=45";
 import { TOKO } from "./toko.js";
 // Galeri portfolio 3D bergelombang (Three.js)
 import * as THREE from "three";
@@ -25,24 +25,37 @@ const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FAKTOR_CERAH_BG_KARYA = 1.3;
 const TAMBAHAN_CERAH_BG_KARYA = 10;
 
+// Tanda play di atas sampul video
+function gambarPlay(c) {
+  const g = c.getContext("2d"), x = c.width / 2, y = c.height / 2, r = Math.min(c.width, c.height) * 0.11;
+  g.fillStyle = "rgba(0,0,0,.55)";
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff";
+  g.beginPath(); g.moveTo(x - r * 0.3, y - r * 0.45); g.lineTo(x + r * 0.5, y); g.lineTo(x - r * 0.3, y + r * 0.45); g.fill();
+}
+
+// Cadangan bila sampul .jpg belum ada (misalnya video baru dari admin): ambil satu bingkai
+function sampulDariVideo(src) {
+  return new Promise((ok, gagal) => {
+    const v = Object.assign(document.createElement("video"), { muted: true, playsInline: true, preload: "auto" });
+    const habis = setTimeout(() => gagal(new Error("Video terlalu lama dimuat: " + src)), 15000);
+    v.onloadeddata = () => {
+      clearTimeout(habis);
+      const c = Object.assign(document.createElement("canvas"), { width: v.videoWidth, height: v.videoHeight });
+      c.getContext("2d").drawImage(v, 0, 0);
+      v.removeAttribute("src"); v.load();
+      ok(c.toDataURL("image/jpeg", 0.8));
+    };
+    v.onerror = () => { clearTimeout(habis); gagal(new Error("Video tidak bisa dibuka: " + src)); };
+    v.src = src;
+  });
+}
+
 // Kecilkan gambar besar sebelum dikirim ke GPU
 function muat(k) {
   return new Promise((ok, gagal) => {
-    if (isVideo(k.file)) {
-      const v = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "auto" });
-      v.setAttribute("muted", "");
-      v.setAttribute("playsinline", "");
-      const habis = setTimeout(() => gagal(new Error("Video terlalu lama dimuat: " + k.file)), 20000);
-      v.onloadeddata = () => {
-        clearTimeout(habis);
-        k.px = [v.videoWidth, v.videoHeight];
-        ok({ tex: new THREE.VideoTexture(v), rasio: v.videoWidth / v.videoHeight, video: v });
-      };
-      v.onerror = () => { clearTimeout(habis); gagal(new Error("Video tidak bisa diputar: " + k.file)); };
-      v.src = "dist/Image/" + k.file;
-      v.play().catch(() => {});
-      return;
-    }
+    // Video: galeri hanya memuat gambar sampul; videonya baru diunduh saat tombol play ditekan
+    const video = isVideo(k.file) ? "dist/Image/" + k.file : null;
     const img = new Image();
     img.onload = () => {
       k.px = k.px || [img.width, img.height];
@@ -51,22 +64,35 @@ function muat(k) {
       c.width = Math.round(img.width * s);
       c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      if (video) gambarPlay(c);
       const tex = new THREE.CanvasTexture(c);
       tex.anisotropy = 4;
-      ok({ tex, rasio: img.width / img.height });
+      ok({ tex, rasio: img.width / img.height, video });
     };
-    img.onerror = gagal;
-    img.src = "dist/Image/" + k.file;
+    img.onerror = video ? () => sampulDariVideo(video).then((url) => (img.src = url), gagal) : gagal;
+    if (video) img.onerror = ((cadangan) => () => { img.onerror = gagal; cadangan(); })(img.onerror);
+    img.src = "dist/Image/" + (video ? k.file.replace(/\.\w+$/, ".jpg") : k.file);
   });
 }
 
 const vertexShader = `
-  uniform float uGel, uRad, uJarak, uGx, uGy;
+  uniform float uGel, uRad, uJarak, uGx, uGy, uArah, uZ, uPutar, uRapat;
   varying vec2 vUv;
   varying float vFokus;
   void main(){
     vUv = uv;
     vec4 w = modelMatrix * vec4(position, 1.0);
+    // LEMBARAN BUKU: tiap kartu berputar seperti halaman yang dibalik
+    float cx = modelMatrix[3].x;
+    float dc = cx / uJarak;
+    float sisi = dc * uArah; // positif = sisi depan arah gerak (halaman terbuka)
+    float sudut = mix(0.24, 0.72, smoothstep(0.0, 3.0, sisi)) - 0.28 * smoothstep(0.0, 2.0, -sisi);
+    sudut *= (1.0 - 0.7 * smoothstep(3.5, 6.0, abs(dc))) * uGel * uArah * uPutar;
+    float lx = w.x - cx;
+    w.x = cx + lx * cos(sudut);
+    w.z -= lx * sin(sudut);
+    // sisi belakang merapat dan saling menumpuk
+    w.x += uArah * uGel * uPutar * uJarak * uRapat * clamp(-sisi, 0.0, 5.0);
     float d = w.x / uJarak; // jarak titik dari tengah layar, dalam satuan kartu
     float f = 0.0;
     float dorong = sign(d) * uRad * 0.5;
@@ -77,8 +103,12 @@ const vertexShader = `
     }
     w.x += uGel * uGx * dorong;
     w.y *= 1.0 + uGel * uGy * f;
+    w.z += uGel * uPutar * uZ * (1.6 * f - 1.0); // tengah maju, pinggir mundur: tepi melengkung
     vFokus = uGel * f;
     gl_Position = projectionMatrix * viewMatrix * w;
+    // saat ombak: tiap kartu punya lapisan sendiri (dekat tengah di depan) agar tidak saling tembus.
+    // Hanya urutan kedalaman yang diubah, ukuran dan posisinya tetap.
+    if (abs(uGel) > 0.001) gl_Position.z = (0.2 + 0.7 * clamp(abs(dc) / 40.0, 0.0, 1.0)) * gl_Position.w;
   }`;
 
 const fragmentShader = `
@@ -120,7 +150,7 @@ async function mulai() {
       <h2></h2>
       <p class="p3d-teks"></p>
       <dl></dl>
-      <button type="button" class="p3d-suara btn-glow btn-kecil" data-aksi="suara" hidden>Nyalakan suara</button>
+      <button type="button" class="p3d-suara btn-glow btn-kecil" data-aksi="putar" hidden>Putar video</button>
       <a class="p3d-pesan btn-glow btn-wa" target="_blank" rel="noopener">Pesan desain seperti ini</a>
       <div class="p3d-nav">
         <button type="button" data-aksi="prev" aria-label="Karya sebelumnya" title="Karya sebelumnya">
@@ -159,6 +189,9 @@ async function mulai() {
   const uTime = { value: 0 };
   const uVel = { value: 0 };
   const uAmp = { value: 0 };
+  const uArah = { value: 0 };
+  const uZ = { value: 0 };
+  let tujuanArah = 0;
 
   const buatMesh = (a) => {
     const mat = new THREE.ShaderMaterial({
@@ -166,7 +199,7 @@ async function mulai() {
       uniforms: {
         uTime, uVel, uAmp,
         map: { value: a.tex }, uCover: { value: new THREE.Vector2(1, 1) },
-        uHover: { value: 0 }, uGel: { value: 0 }, uRad: { value: SETEL.radiusFokus }, uJarak: { value: 1 }, uGx: { value: 0 }, uGy: { value: SETEL.besarTinggi }, uDiam: { value: SETEL.warnaDiam }, uOpen: { value: 0 }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: a.video ? 1 : 0 },
+        uHover: { value: 0 }, uGel: { value: 0 }, uRad: { value: SETEL.radiusFokus }, uJarak: { value: 1 }, uGx: { value: 0 }, uGy: { value: SETEL.besarTinggi }, uDiam: { value: SETEL.warnaDiam }, uOpen: { value: 0 }, uArah: uArah, uZ: uZ, uPutar: { value: 1 }, uRapat: { value: SETEL.rapat }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: 0 },
       },
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -178,7 +211,7 @@ async function mulai() {
   const item = KARYA.map((_, i) => {
     const a = aset[i];
     const { mesh, u } = buatMesh(a);
-    return { mesh, u, salinan: [], a: pilih[2](KARYA[i]) ? 1 : 0, ofs: 0, rasio: a.rasio, video: a.video, lihat: undefined, open: 0, masuk: tenang ? 1 : 0, x: 0, y: 0, w: 1, h: 1, lolos: pilih[2](KARYA[i]), s: pilih[2](KARYA[i]) ? 1 : 0 };
+    return { mesh, u, salinan: [], a: pilih[2](KARYA[i]) ? 1 : 0, ofs: 0, rasio: a.rasio, video: a.video, open: 0, masuk: tenang ? 1 : 0, x: 0, y: 0, w: 1, h: 1, lolos: pilih[2](KARYA[i]), s: pilih[2](KARYA[i]) ? 1 : 0 };
   });
 
   let W, H, lebar, tinggi, jarak, total, putar, batas;
@@ -227,9 +260,20 @@ async function mulai() {
     const a = Math.PI * d / R;
     return { x: x + gx * 0.5 * (d + Math.sin(a) * R / Math.PI), f: 0.5 * (1 + Math.cos(a)) };
   }
-  function kotakKartu(i, n, x, y, w, h, gel) {
-    const kiri = ombak(x - w / 2, gel).x, kanan = ombak(x + w / 2, gel).x;
-    return { i, n, x: (kiri + kanan) / 2, y, w: kanan - kiri, h: h * (1 + gel * SETEL.besarTinggi * ombak(x, gel).f) };
+  // Kotak klik: meniru putaran halaman di shader, lalu diproyeksikan ke layar
+  function kotakKartu(i, n, x, y, w, h, gel, p = 1) {
+    const L = THREE.MathUtils.smoothstep, a = uArah.value, dc = x / jarak, sisi = dc * a;
+    let sudut = 0.24 + 0.48 * L(sisi, 0, 3) - 0.28 * L(-sisi, 0, 2);
+    sudut *= (1 - 0.7 * L(Math.abs(dc), 3.5, 6)) * gel * a * p;
+    const cx = x + a * gel * p * jarak * SETEL.rapat * THREE.MathUtils.clamp(-sisi, 0, 5);
+    const tepi = (s) => {
+      const lx = (s * w) / 2, o = ombak(x + a * gel * p * jarak * SETEL.rapat * THREE.MathUtils.clamp(-sisi, 0, 5) + lx * Math.cos(sudut), gel);
+      const z = -lx * Math.sin(sudut) + gel * p * uZ.value * (1.6 * o.f - 1);
+      const skala = camera.position.z / (camera.position.z - z);
+      return { x: o.x * skala, skala };
+    };
+    const kiri = tepi(-1), kanan = tepi(1), skala = (kiri.skala + kanan.skala) / 2;
+    return { i, n, x: (kiri.x + kanan.x) / 2, y: y * skala, w: Math.abs(kanan.x - kiri.x), h: h * skala * (1 + gel * SETEL.besarTinggi * ombak(cx, gel).f) };
   }
   const daftarTampil = () => item.map((_, i) => i).filter((i) => item[i].lolos);
 
@@ -247,10 +291,37 @@ async function mulai() {
   }
 
   const info = root.querySelector(".p3d-info");
-  const tombolSuara = info.querySelector(".p3d-suara");
-  function bisukan() {
-    item.forEach((it) => it.video && (it.video.muted = true));
-    tombolSuara.textContent = "Nyalakan suara";
+  const tombolPutar = info.querySelector(".p3d-suara");
+  // Satu pemutar saja; dibuat saat play ditekan, dibuang saat pindah atau ditutup
+  let pemutar = null;
+  const pasang = (it, tex, v) => { it.u.map.value = tex; it.u.uVideo.value = v; };
+  function hentikanVideo() {
+    tombolPutar.textContent = "Putar video";
+    root.querySelector(".p3d-main")?.classList.remove("jalan");
+    if (!pemutar) return;
+    const { el, it, sampul, tex } = pemutar;
+    pemutar = null;
+    pasang(it, sampul, 0);
+    el.pause(); el.removeAttribute("src"); el.load();
+    tex.dispose();
+  }
+  function putarVideo(i) {
+    const it = item[i];
+    if (!it?.video) return;
+    if (pemutar) {
+      if (pemutar.el.paused) pemutar.el.play().catch(() => {});
+      else pemutar.el.pause();
+      return;
+    }
+    const el = Object.assign(document.createElement("video"), { loop: true, playsInline: true, src: it.video });
+    el.setAttribute("playsinline", "");
+    const tex = new THREE.VideoTexture(el);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    pemutar = { el, it, tex, sampul: it.u.map.value };
+    tombolPutar.textContent = "Memuat…";
+    el.onplaying = () => { if (pemutar?.el === el) { pasang(it, tex, 1); tombolPutar.textContent = "Jeda video"; tombolMain.classList.add("jalan"); } };
+    el.onpause = () => { if (pemutar?.el === el) tombolPutar.textContent = "Putar video"; tombolMain.classList.remove("jalan"); };
+    el.play().catch(() => { if (pemutar?.el === el) hentikanVideo(); });
   }
   const judulHover = root.querySelector(".p3d-judul-hover");
   const navButtons = Array.from(root.querySelectorAll(".p3d-nav button"));
@@ -349,6 +420,45 @@ async function mulai() {
     return g;
   });
   root.querySelector(".p3d-hitung div").append(...garis);
+  // Zoom: gambar asli ditampilkan penuh; cubit atau ketuk untuk memperbesar
+  function bukaZoom(i) {
+    const d = document.createElement("dialog");
+    d.className = "p3d-zoom";
+    d.innerHTML = '<button type="button" aria-label="Tutup">&times;</button><img alt="">';
+    const img = d.querySelector("img");
+    img.src = "dist/Image/" + KARYA[i].file;
+    img.alt = KARYA[i].judul;
+    img.onclick = () => d.classList.toggle("besar");
+    d.querySelector("button").onclick = () => d.close();
+    d.onclose = () => d.remove();
+    // tombol keyboard di dalam zoom tidak ikut menggerakkan galeri
+    d.onkeydown = (e) => e.stopPropagation();
+    document.body.append(d);
+    d.showModal();
+  }
+  // Bintang biru-pink menyebar berputar dari bawah judul
+  function bintang() {
+    if (tenang) return;
+    const r = info.querySelector("h2").getBoundingClientRect();
+    for (let n = 0; n < 10; n++) {
+      const b = document.createElement("i");
+      b.className = "p3d-bintang";
+      b.style.left = r.left + Math.min(r.width, 220) / 2 + "px";
+      b.style.top = r.bottom + "px";
+      document.body.append(b);
+      const a = (n / 10) * Math.PI * 2, jauh = 50 + Math.random() * 60;
+      b.animate([
+        { transform: "translate(-50%,-50%) scale(.3) rotate(0deg)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * jauh}px), calc(-50% + ${Math.sin(a) * jauh}px)) scale(1) rotate(270deg)`, opacity: 0 },
+      ], { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => b.remove();
+    }
+  }
+  const tombolMain = Object.assign(document.createElement("button"), { type: "button", className: "p3d-main", hidden: true });
+  tombolMain.setAttribute("aria-label", "Putar atau jeda video");
+  tombolMain.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
+  tombolMain.onpointerdown = tombolMain.onpointerup = (e) => e.stopPropagation();
+  tombolMain.onclick = () => { putarVideo(aktif); bintang(); };
+  root.append(tombolMain);
   function buka(i, arah = 0) {
     if (aktif < 0) slide.g = i;
     else {
@@ -368,9 +478,16 @@ async function mulai() {
       g.dataset.total = ada.length;
     });
     navButtons.forEach((t) => (t.disabled = !putar && ((t.dataset.aksi === "prev" && i === ada[0]) || (t.dataset.aksi === "next" && i === ada[ada.length - 1]))));
-    bisukan();
-    tombolSuara.hidden = !item[i].video;
+    hentikanVideo();
+    tombolPutar.hidden = !item[i].video;
     isiInfo(i);
+    tombolMain.hidden = !item[i].video;
+    if (item[i].video) {
+      const k = kotakBesar(item[i]);
+      tombolMain.style.left = W / 2 + k.x + "px";
+      tombolMain.style.top = H / 2 - k.y + "px";
+    }
+    gsap.delayedCall(1.3, () => aktif === i && bintang());
     const warnaKarya = KARYA[i].bg || bgAwal;
     gantiBg(KARYA[i].bg ? cerahkanBgKarya(warnaKarya) : warnaKarya);
     gantiWarnaNavigasi(warnaKarya);
@@ -385,7 +502,8 @@ async function mulai() {
 
   function tutup() {
     if (aktif < 0) return;
-    bisukan();
+    hentikanVideo();
+    tombolMain.hidden = true;
     target = posisi = jepit(dasar(aktif)); // galeri berpusat di karya terakhir
     aktif = -1;
     gantiBg(bgAwal);
@@ -408,14 +526,7 @@ async function mulai() {
     if (aksi === "prev") pindah(-1);
     if (aksi === "next") pindah(1);
     if (aksi === "tutup") tutup();
-    if (aksi === "suara") {
-      const v = item[aktif]?.video;
-      if (!v) return;
-      v.muted = !v.muted;
-      if (!v.muted) v.currentTime = 0;
-      v.play().catch(() => {});
-      tombolSuara.textContent = v.muted ? "Nyalakan suara" : "Matikan suara";
-    }
+    if (aksi === "putar") putarVideo(aktif);
   });
   // ----------------------------------
 
@@ -506,11 +617,9 @@ async function mulai() {
   document.fonts.ready.then(susunMenu);
   susunMenu();
 
-  const diInfo = (e) => e.target.closest(".p3d-info, .p3d-daftar, .p3d-filter, .p3d-hitung");
+  const diInfo = (e) => e.target.closest(".p3d-main, .p3d-info, .p3d-daftar, .p3d-filter, .p3d-hitung");
   root.addEventListener("pointerdown", (e) => {
     if (diInfo(e) || e.button !== 0) return;
-    // kalau pemutaran otomatis ditahan browser, sentuhan pertama memulainya
-    item.forEach((it) => it.video && it.lihat && it.video.paused && it.video.play().catch(() => {}));
     tekan = { x: e.clientX, y: e.clientY, awal: target, geser: false };
     root.setPointerCapture(e.pointerId);
   });
@@ -533,7 +642,8 @@ async function mulai() {
     if (!tekan) return;
     if (!tekan.geser) {
       const i = diBawah(e.clientX, e.clientY);
-      if (i >= 0) buka(i);
+      if (i >= 0 && i === aktif) item[i].video ? putarVideo(i) : bukaZoom(i);
+      else if (i >= 0) buka(i);
       else tutup();
     }
     else if (aktif >= 0) {
@@ -551,8 +661,8 @@ async function mulai() {
     if (diInfo(e)) return;
     e.preventDefault();
     if (aktif >= 0) return tutup();
-    // scroll ke bawah = gambar bergerak ke kanan, ke atas = ke kiri
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY * SETEL.kuatScroll;
+    // scroll ke bawah = gambar bergerak ke kiri, ke atas = ke kanan
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY * SETEL.kuatScroll;
     target = jepit(target + d * (e.deltaMode === 1 ? 30 : 1));
   }, { passive: false });
   addEventListener("keydown", (e) => {
@@ -566,7 +676,6 @@ async function mulai() {
     gsap.from(".p3d-filter a", { y: -16, opacity: 0, duration: 0.8, stagger: 0.07, ease: "back.out(1.7)", clearProps: "all" });
     item.forEach((it, i) =>
       gsap.to(it, { masuk: 1, duration: 1.4, delay: 0.2 + Math.abs(xStrip(i)) / W * 0.8, ease: "expo.out" }));
-    gsap.from("#logo", { x: -100, opacity: 0, duration: 1.5, ease: "power4.out" });
   }
 
   let gel = 0, lajuGel = 0;
@@ -594,6 +703,10 @@ async function mulai() {
     const detik = dt / 60, k = tujuanGel > gel ? SETEL.naik : SETEL.turun;
     lajuGel += (k * k * (tujuanGel - gel) - 2 * k * lajuGel) * detik;
     gel = Math.min(1, Math.max(0, gel + lajuGel * detik));
+    // arah halaman mengikuti arah geser, dihaluskan agar baliknya tidak menyentak
+    if (Math.abs(velAntara) > 0.4) tujuanArah = -Math.sign(velAntara);
+    uArah.value += (tujuanArah - uArah.value) * (1 - Math.pow(0.88, dt));
+    uZ.value = tinggi * SETEL.kedalaman;
     uAmp.value = 0;
     //uAmp.value = tenang ? 0 : Math.min(H * 0.05, 48);
 
@@ -618,7 +731,7 @@ async function mulai() {
 
     ukurBaris();
     kotak = [];
-    const nSalin = putar && total > 1 ? Math.ceil((W / 2 + lebar * 3) / total) : 0;
+    const nSalin = putar && total > 1 ? Math.ceil((W / 2 + lebar * 8) / total) : 0;
     item.forEach((it, i) => {
       const o = it.open;
       const besar = kotakBesar(it);
@@ -630,21 +743,13 @@ async function mulai() {
       it.mesh.visible = it.a > 0.01;
       it.x = mix(strip, besar.x + geser, o);
       it.u.uGel.value = gelIni;
+      it.u.uPutar.value = 1 - o;
       it.u.uJarak.value = jarak;
       it.u.uGx.value = lebar * SETEL.besarLebar;
       it.y = mix(0, besar.y, o) - (1 - it.masuk) * H;
       it.mesh.scale.set(it.w, it.h, 1);
       it.mesh.position.set(it.x, it.y, o * 2);
-      it.mesh.renderOrder = o > 0.01 ? 1 : 0;
-
-      // video di luar layar dijeda supaya tetap ringan
-      if (it.video) {
-        const lihat = nSalin > 0 || Math.abs(it.x) - it.w / 2 < W / 2;
-        if (lihat !== it.lihat) {
-          it.lihat = lihat;
-          lihat ? it.video.play().catch(() => {}) : it.video.pause();
-        }
-      }
+      it.mesh.renderOrder = o > 0.01 ? 1 : -Math.abs(it.x) / W; // yang dekat tengah digambar terakhir
 
       const rp = it.w / it.h; // crop "cover"
       it.u.uCover.value.set(Math.min(1, rp / it.rasio), Math.min(1, it.rasio / rp));
@@ -653,7 +758,7 @@ async function mulai() {
       const jauh = Math.min(1, Math.abs(putar ? mod(i - slide.g + N / 2, N) - N / 2 : i - slide.g));
       it.u.uRedup.value = o * jauh;
       it.u.uAlpha.value = (1 - 0.4 * adaDetail * jauh) * it.a;
-      if (it.lolos && it.mesh.visible) kotak.push(kotakKartu(i, -1, it.x, it.y, it.w, it.h, gelIni));
+      if (it.lolos && it.mesh.visible) kotak.push(kotakKartu(i, -1, it.x, it.y, it.w, it.h, gelIni, 1 - o));
 
       // salinan di kiri dan kanan agar deretan rapat tetap tersambung tanpa ujung
       while (it.salinan.length < nSalin * 2) it.salinan.push(buatMesh(aset[i]));
@@ -661,10 +766,11 @@ async function mulai() {
         const m = (Math.floor(n / 2) + 1) * (n % 2 ? -1 : 1);
         const x = strip + m * total;
         const h = tinggi * (1 + c.u.uHover.value * SETEL.hoverNaik), y = -(1 - it.masuk) * H;
-        c.mesh.visible = n < nSalin * 2 && it.a * salinAlpha > 0.01 && adaDetail < 0.99 && Math.abs(ombak(x, gel).x) - lebar < W / 2;
+        c.mesh.visible = n < nSalin * 2 && it.a * salinAlpha > 0.01 && adaDetail < 0.99 && Math.abs(ombak(x, gel).x) - lebar * 6 < W / 2;
         if (!c.mesh.visible) return;
         c.mesh.scale.set(lebar, h, 1);
         c.mesh.position.set(x, y, 0);
+        c.mesh.renderOrder = -Math.abs(x) / W;
         const r = lebar / h;
         c.u.uCover.value.set(Math.min(1, r / it.rasio), Math.min(1, it.rasio / r));
         c.u.uGel.value = gel;

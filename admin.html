@@ -1,5 +1,5 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"><title>Admin Nur Banner</title>
-<link rel="stylesheet" href="dist/css/glow.css?v=31"><link rel="stylesheet" href="dist/css/panel.css"><link rel="stylesheet" href="dist/css/tombol.css?v=31"><body class="halaman-glow">
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><title>Admin Nur Banner</title>
+<link rel="stylesheet" href="dist/css/glow.css?v=31"><link rel="stylesheet" href="dist/css/panel.css?v=42"><link rel="stylesheet" href="dist/css/tombol.css?v=31"><body class="halaman-glow">
 <div class="admin"><div class="atas"><img src="dist/Image/logonur.png" alt="Nur Banner"><a class="pil" href="portfolio.html">← Kembali ke Portofolio</a></div>
 <header><small>PANEL ADMIN • KELOLA PORTOFOLIO</small><h1>Upload Karya</h1><p>Tambah, ubah, atau hapus karya yang tampil di portofolio</p></header>
 <form id="f" class="kartu"><div class="grid">
@@ -9,9 +9,10 @@
 <label>Kategori<select name="kategori"><option>Banner promosi</option><option>Banner vertikal</option><option>Banner horizontal</option><option>Poster promosi</option><option>Konten media sosial</option><option>Video reel</option></select></label>
 <label class="penuh">Deskripsi<textarea name="teks" rows="6" required></textarea></label>
 <label>Warna latar<input name="bg" type="color" value="#0a1930"></label>
-<label>Gambar, atau video reel MP4/WebM (maks. 20 MB)<input name="berkas" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"></label>
+<label>Gambar, atau video reel MP4/WebM (otomatis dikompres, maks. 100 MB)<input name="berkas" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"></label>
 <div class="penuh"><button class="pil">Simpan Karya →</button> <button class="pil" type="reset">Batal</button></div></div><p id="status" role="status"></p></form>
 <h2>Edit atau Hapus</h2><button class="pil" id="muat" type="button">Tampilkan daftar karya</button><ul id="daftar" class="kartu"></ul></div>
+<script src="dist/js/admin-kompres.js?v=42"></script>
 <script>
 const API = "https://api.github.com/repos/hazmiwafifa/nurbanner/contents/";
 const status = document.getElementById("status"), tombol = f.querySelector("button");
@@ -63,26 +64,35 @@ f.onsubmit = async (e) => {
   e.preventDefault();
   const d = new FormData(f), file = d.get("berkas");
   if (!edit && !file.size) return (status.textContent = "Pilih gambar atau video dulu.");
-  if (file.size > 20e6) return (status.textContent = "File terlalu besar. Maksimal 20 MB.");
+  if (file.size > 100e6) return (status.textContent = "File terlalu besar. Maksimal 100 MB.");
   tombol.disabled = true; status.textContent = "Menyimpan…";
   try {
-    let nama = edit;
+    let nama = edit, px, info = "";
     if (file.size) {
-      nama = Date.now() + "-" + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
-      const base64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(file); });
-      await kirim("dist/Image/" + nama, base64);
+      status.textContent = "Mengompres…";
+      const hasil = await kompres(file, (t) => (status.textContent = t));
+      if (hasil.blob.size > 20e6) throw new Error("Hasil kompres masih di atas 20 MB. Pendekkan videonya.");
+      const dasar = Date.now() + "-" + (file.name.replace(/\.\w+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "karya");
+      nama = dasar + "." + hasil.ext;
+      px = hasil.px;
+      const mb = (n) => (n / 1e6).toFixed(2) + " MB";
+      info = " Ukuran " + mb(file.size) + " → " + mb(hasil.blob.size) + ". " + (hasil.catatan || "");
+      status.textContent = "Mengunggah…";
+      const base64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(blob); });
+      await kirim("dist/Image/" + nama, await base64(hasil.blob));
+      if (hasil.sampul) await kirim("dist/Image/" + dasar + ".jpg", await base64(hasil.sampul));
     }
     const { data, sha } = await baca();
     const baru = { file: nama, ukuranCetak: "" };
     for (const n of ["judul", "klien", "kategori", "teks", "bg"]) baru[n] = d.get(n);
     const i = data.findIndex((x) => x.file === edit);
-    if (i >= 0) data[i] = { ...data[i], ...baru, px: file.size ? undefined : data[i].px };
-    else data.push(baru);
+    if (i >= 0) data[i] = { ...data[i], ...baru, px: px || data[i].px };
+    else data.push(px ? { ...baru, px } : baru);
     await simpan(data, sha);
     const token = f.elements.token.value;
     f.reset(); f.elements.token.value = token;
-    status.textContent = "Tersimpan. Perubahan muncul setelah situs selesai diperbarui.";
+    status.textContent = "Tersimpan. Perubahan muncul setelah situs selesai diperbarui." + info;
   } catch (err) { status.textContent = err.message; }
   tombol.disabled = false;
 };
-</script><script src="dist/js/glow.js"></script><script src="dist/js/vendor/gsap.min.js"></script><script src="dist/js/aurora.js"></script><script type="module" src="dist/js/latar.js"></script><script src="dist/js/gerak.js?v=31"></script><link rel="stylesheet" href="dist/css/admin-kaca.css?v=32"><script src="dist/js/admin-kategori.js?v=32"></script></body></html>
+</script><script src="dist/js/glow.js"></script><script src="dist/js/vendor/gsap.min.js"></script><script src="dist/js/aurora.js?v=43"></script><script type="module" src="dist/js/latar.js?v=42"></script><script src="dist/js/gerak.js?v=31"></script><link rel="stylesheet" href="dist/css/admin-kaca.css?v=32"><script src="dist/js/admin-kategori.js?v=32"></script></body></html>

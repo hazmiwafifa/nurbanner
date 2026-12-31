@@ -3,6 +3,8 @@
   const S = window.CAHAYA;
   const [home, about, portfolio, clients] = ["home", "about", "portfolio", "clients"].map((id) => document.getElementById(id));
   if (!S || !home || !about || !portfolio) return;
+  // HP: 7 kanvas layar penuh terlalu berat, jadi tidak dibuat
+  if (matchMedia("(max-width: 767px), (pointer: coarse)").matches) return;
   const hp = () => innerWidth < 768;
   const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function kanvas(id, z, campurMode = "screen") {

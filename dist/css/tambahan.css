@@ -15,9 +15,6 @@
   pointer-events: none;
   z-index: 40;
   mix-blend-mode: screen;
-  filter: blur(40px);
-  transform: scale(1.15);
-  pointer-events: none;
 }
 
 /* ---------- Loader ---------- */
@@ -43,33 +40,14 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 #nb-loader .nb-bawah { bottom: 0; }
 #nb-logo {
   position: relative;
-  width: min(62vw, 420px);
+  width: min(72vw, 360px);
   overflow: visible;
-}
-#nb-beam {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  margin-top: -1.5px;
-  background: linear-gradient(90deg, transparent, #2b5bff 25%, #eaf6ff 50%, #ff2b4a 75%, transparent);
-  box-shadow: 0 0 30px 8px rgba(101, 221, 255, 0.55);
-  opacity: 0;
-  transform: scaleX(0);
-}
-#nb-flash {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, #fff 0%, #8fdcff 22%, rgba(0, 53, 228, 0.55) 48%, rgba(229, 49, 34, 0.25) 66%, transparent 80%);
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* ---------- Portfolio 3D ---------- */
 body.p3d-aktif { overflow: hidden; height: 100vh; }
 body.p3d-aktif #Hero { display: none; }
-body.p3d-aktif #head { position: relative; z-index: 30; width: max-content; }
+body.p3d-aktif #head { position: fixed; top: 0; left: 0; z-index: 998; width: max-content; }
 #p3d {
   position: fixed;
   inset: 0;
@@ -262,3 +240,24 @@ body.p3d-aktif #p3d { visibility: visible; }
 .p3d-filter button { background: none; border: 0; cursor: pointer; color: #9fb4d8; font: 500 16px Poppins, sans-serif; text-transform: uppercase; transition: color .6s, opacity .6s, font-size .4s cubic-bezier(.65,0,.35,1); }
 .p3d-filter button[aria-current="true"] { color: #ff3b3b; font-weight: 800; font-size: 23px; text-shadow: 0 0 18px rgba(255,59,59,.55); }
 .p3d-pesan-link { position: absolute; z-index: 4; right: 24px; top: 24px; color: #cfe6ff; font: 500 14px Poppins, sans-serif; } .detail .p3d-pesan-link { display: none; }
+
+/* galeri portfolio: asap di belakang kartu supaya warna gambar tidak tertutup */
+body.p3d-aktif #aurora { z-index: 0; }
+
+/* v47: zoom, tombol play, bintang, tata letak HP */
+.p3d-zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000e; overflow: auto; touch-action: pan-x pan-y pinch-zoom; }
+.p3d-zoom[open] { display: flex; }
+.p3d-zoom img { margin: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; }
+.p3d-zoom.besar img { max-width: none; max-height: none; width: 250%; cursor: zoom-out; }
+.p3d-zoom button { position: fixed; top: 12px; right: 16px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #000; font-size: 26px; }
+.p3d-main { position: absolute; z-index: 5; translate: -50% -50%; width: 68px; height: 68px; border: 0; border-radius: 50%; background: #000a; display: grid; place-items: center; cursor: pointer; }
+.p3d-main[hidden] { display: none; }
+.p3d-main svg { width: 30px; height: 30px; fill: #fff; }
+.p3d-main path { d: path("M7 5L13 8.5L13 15.5L7 19ZM13 8.5L19 12L19 12L13 15.5Z"); transition: d .35s ease-out; }
+.p3d-main:is(:hover, :focus-visible, .jalan) path { d: path("M7 5L10 5L10 19L7 19ZM14 5L17 5L17 19L14 19Z"); }
+.p3d-main.jalan:not(:hover, :focus-visible) { opacity: .35; }
+.p3d-bintang { position: fixed; z-index: 1001; width: 18px; height: 18px; pointer-events: none; background: linear-gradient(#8ff0ff, #ff4f9a); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+@media (max-width: 767px) {
+  .p3d-info { bottom: 0; height: calc(100dvh - 38dvh - 100px); }
+  body:has(#p3d.detail) #head { display: none; }
+}

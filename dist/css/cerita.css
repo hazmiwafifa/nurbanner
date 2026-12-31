@@ -1,0 +1,19 @@
+#portfolio { height: 100vh; overflow: hidden; }
+.cr-lorong, .cr-tangan { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cr-judul { position: absolute !important; top: 15vh; left: 0; right: 0; margin: 0 auto !important; z-index: 5; }
+.cr-kartu { position: absolute; left: 0; top: 0; aspect-ratio: 4/3; object-fit: cover; border-radius: 16px; border: 1px solid rgba(160,220,255,.6); box-shadow: 0 0 30px rgba(76,201,255,.45); will-change: transform, opacity; }
+.cr-orb { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #fff 15%, #ffd98a 40%, rgba(255,190,80,0) 72%); z-index: 6; }
+.cr-tip { position: absolute; z-index: 7; left: 5vw; bottom: 4vh; max-width: min(420px, 90vw); padding: 14px 18px; border-radius: 16px; color: #fff; background: rgba(10,25,47,.8); border: 1px solid rgba(255,255,255,.12); font-size: .9rem; text-align: left; }
+.cr-putih { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 0; background: radial-gradient(circle, #fff 55%, #e0f2fe); }
+#services { background: radial-gradient(circle, #fff 30%, #e0f2fe 100%) !important; min-height: 100vh; }
+.brandidentity, .digitalcontent, .marketingmaterial { padding: 24px !important; background: rgba(255,255,255,.55) !important; border: 1px solid #fff; border-radius: 1rem; box-shadow: 0 14px 40px rgba(56,140,220,.18); will-change: transform, opacity; }
+#contact { position: relative; height: 100vh; padding: 0 !important; overflow: hidden; background: radial-gradient(50% 45% at 20% 55%, rgba(31,111,229,.35), transparent), radial-gradient(45% 45% at 82% 55%, rgba(229,49,34,.22), transparent), #040c1f !important; }
+#contact::before { display: none; }
+.cr-magic { position: absolute; top: 16vh; width: 100%; padding: 0 16px; text-align: center; color: #fff; font-weight: 800; font-size: clamp(1.8rem, 4.5vw, 3.2rem); }
+.cr-cta { position: absolute; bottom: 7vh; width: 100%; }
+#nav-menu.cr-gelap { background: rgba(10,25,47,.6); color: #fff; }
+
+/* gambar dari referensi */
+#portfolio { background: #020617 url("../Image/ref-lorong.webp") 67% 56% / cover no-repeat !important; }
+.cr-portal { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; background: #020617 url("../Image/ref-portal.webp") center / cover; will-change: transform, opacity, clip-path; }
+.cr-putih { background: #fff url("../Image/ref-ledakan.webp") center / cover !important; }

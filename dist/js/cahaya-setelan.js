@@ -6,7 +6,7 @@ window.CAHAYA = {
   sedot: { mulai: 0.3, transisi: 0.3 }, // bagian jalur tempat arus mulai menyempit (0..1)
   distorsiGambar: { kuat: 0.00006, maks: 0.14 }, // 0 = gambar tidak terdistorsi
   scrollHalus: 0.45,       // detik; makin besar makin pelan dan lembut saat scroll
-  aurora: { biru: "#183969", merah: "#e53122", persenBiru: 70, persenMerah: 30, kecepatan: 4 },
+  aurora: { biru: "#1f6bff", merah: "#e53122", persenMerah: 30, kecepatan: 0.7, kuat: 1 }, // asap: kuat = terang, kecepatan = arus saat mouse diam
   bola: {                  // Bola 1: hanya bergoyang (dikelilingi kubus dan garis PCB)
     warna: "#1f64ff", warnaInti: "#b9e8ff",
     ukuran: 0.085, terang: 1.25, butiran: 90,

@@ -40,4 +40,4 @@ input:focus,select:focus,textarea:focus{outline:2px solid #38bdf8}option{backgro
 .alur li{transition:box-shadow .35s,border-color .35s}
 .alur li:hover,.halaman-glow .kartu:hover,.info:hover{border-color:#7dd3fc;box-shadow:0 0 34px #38bdf88c,inset 0 0 30px #7dd3fc33}
 .info div{display:flex;gap:10px;align-items:center}.info div>svg{width:30px;height:30px;fill:none;stroke:#7dd3fc;stroke-width:1.6}
-#aurora{opacity:.5}
+#aurora{opacity:1}

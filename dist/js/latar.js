@@ -26,7 +26,7 @@ if (r) {
     return { geo, d: Array.from({ length: n }, () => [Math.random(), Math.random(), Math.random()]) };
   };
   r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  const arus = titik(hp ? 150 : 380, 5, 0.9), bola = titik(hp ? 25 : 60, 12, 0.7);
+  const arus = titik(hp ? 150 : 380, 3, 0.9), bola = titik(hp ? 25 : 60, 5, 0.6);
   const ukur = () => r.setSize(innerWidth, innerHeight, false);
   addEventListener("resize", ukur); ukur();
   const diam = matchMedia("(prefers-reduced-motion: reduce)").matches;
