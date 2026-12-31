@@ -46,8 +46,6 @@
       float asap=smoothstep(.2,.9,n);
       // pekat di kiri dan kanan, tengah nyaris hitam
       float tepi=smoothstep(.12,.5,abs(uv.x-.5)+(q.x-.5)*.22);
-      // layar tegak (HP): tanpa batas tepi, gumpalan asap melayang bebas di seluruh layar (tidak jadi bingkai)
-      if(r.y>r.x) tepi=smoothstep(.34,.72,fbm(p*.9+vec2(t*.06,-t*.05)+q))*.8;
       tepi=max(tepi,dekat*min(laju,1.)*.55);
       float merah=smoothstep(1.-porsiMerah-.12,1.-porsiMerah+.22,s.y+(q.y-.5)*.5);
       vec3 warna=mix(uBiru,uMerah,merah);
