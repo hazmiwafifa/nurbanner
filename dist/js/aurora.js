@@ -22,8 +22,12 @@
     precision mediump float;
     #endif
     uniform vec2 r, m, dorong; uniform float t, laju, kuat, porsiMerah; uniform vec3 uBiru, uMerah;
+    #ifdef PONSEL
     // tanpa sin(): hasilnya tetap acak di GPU ponsel
     float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    #else
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    #endif
     float noise(vec2 p){
       vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
@@ -60,7 +64,8 @@
   }
   const prog = gl.createProgram();
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
+  const ponsel = matchMedia("(pointer: coarse), (orientation: portrait)").matches;
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, (ponsel ? "#define PONSEL\n" : "") + fs));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return canvas.remove();
   gl.useProgram(prog);

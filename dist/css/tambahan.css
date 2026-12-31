@@ -223,8 +223,8 @@ body.p3d-aktif #p3d { visibility: visible; }
 :is(#home, #about, #portfolio, #clients, #services, #contact)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(45% 55% at 25% 30%, var(--a1), transparent), radial-gradient(40% 50% at 75% 45%, var(--a2), transparent), radial-gradient(45% 45% at 50% 75%, var(--a3), transparent);
   background-size: 160% 160%; background-repeat: no-repeat;
-  animation: aurora-gerak 14s ease-in-out infinite alternate;
   -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+@media (pointer: coarse) { :is(#home, #about, #portfolio, #clients, #services, #contact)::before { animation: aurora-gerak 14s ease-in-out infinite alternate; } }
 @keyframes aurora-gerak { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }
 @media (prefers-reduced-motion: reduce) { :is(#home, #about, #portfolio, #clients, #services, #contact)::before { animation: none; } }
 
