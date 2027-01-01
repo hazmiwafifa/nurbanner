@@ -76,7 +76,7 @@ window.CAHAYA = {
     warna: ["#2f7dff", "#4d8dff", "#5fb6ff", "#3a8bff", "#ff2f48"], // pendar: 4 biru + 1 merah = 80% : 20%
     inti: { tebal: 0.3, terang: 0.45 }, // garis putih di tengah serat (sebelumnya 0.75 dan 0.75)
     warnaPendar: "#5fb6ff",
-    bayangan: { warna: "#1f6bff", terang: 0.2, denyut: 0.28 }, // glow biru di belakang arus
+    bayangan: { warna: "#1f6bff", terang: 0.8, denyut: 0.28 }, // glow biru di belakang arus
     ujung: ["#2f7dff", "#ffffff"], // bola kecil di ujung tiap garis: biru dan putih saja
     jumlah: 360, jumlahHp: 150, // serat per arus di hero
     lebar: 48,             // lebar arus di bagian atas (px), menyempit ke bola

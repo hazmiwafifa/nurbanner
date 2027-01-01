@@ -1,4 +1,4 @@
-import { SETEL } from "./pengaturan.js?v=45";
+import { SETEL } from "./pengaturan.js?v=57";
 import { TOKO } from "./toko.js";
 // Galeri portfolio 3D bergelombang (Three.js)
 import * as THREE from "three";
@@ -108,35 +108,31 @@ function muat(k) {
 }
 
 const vertexShader = `
-  uniform float uGel, uRad, uJarak, uGx, uGy, uArah, uZ, uPutar, uRapat;
+  uniform float uGel, uRad, uJarak, uArah, uZ, uPutar, uMiring, uAsimetri, uPutarArah, uPutarPinggir, uPutarPinggirDepan;
   varying vec2 vUv;
   varying float vFokus;
   void main(){
     vUv = uv;
     vec4 w = modelMatrix * vec4(position, 1.0);
-    // LEMBARAN BUKU: tiap kartu berputar seperti halaman yang dibalik
+    // OMBAK (dihitung dari gambar acuan): tiap karya lembar DATAR, posisi deretan tetap.
+    // Yang berubah hanya: maju ke depan mengikuti lengkung ombak, dan miring mengikuti lerengnya.
     float cx = modelMatrix[3].x;
     float dc = cx / uJarak;
-    float sisi = dc * uArah; // positif = sisi depan arah gerak (halaman terbuka)
-    float sudut = mix(0.24, 0.72, smoothstep(0.0, 3.0, sisi)) - 0.28 * smoothstep(0.0, 2.0, -sisi);
-    sudut *= (1.0 - 0.7 * smoothstep(3.5, 6.0, abs(dc))) * uGel * uArah * uPutar;
+    float maju = 0.0, lereng = 0.0, f = 0.0;
+    if (abs(dc) < uRad) {
+      float a = 3.14159265 * dc / uRad;
+      f = 0.5 * (1.0 + cos(a));
+      maju = uGel * uPutar * uZ * f;
+      lereng = -uGel * uPutar * uZ * 0.5 * sin(a) * 3.14159265 / (uRad * uJarak);
+    }
+    // sisi belakang arah gerak lebih miring daripada sisi depan
+    float sudut = atan(lereng) * uMiring * (1.0 - uAsimetri * clamp(dc * uArah / 2.0, -1.0, 1.0));
+    // SEMUA karya (juga yang di pinggir) ikut berputar searah scroll
+    sudut += uArah * mix(uPutarArah, mix(uPutarPinggir, uPutarPinggirDepan, smoothstep(-1.0, 1.0, dc * uArah)), smoothstep(0.6 * uRad, uRad, abs(dc))) * uGel * uPutar;
     float lx = w.x - cx;
     w.x = cx + lx * cos(sudut);
-    w.z -= lx * sin(sudut);
-    // sisi belakang merapat dan saling menumpuk
-    w.x += uArah * uGel * uPutar * uJarak * uRapat * clamp(-sisi, 0.0, 5.0);
-    float d = w.x / uJarak; // jarak titik dari tengah layar, dalam satuan kartu
-    float f = 0.0;
-    float dorong = sign(d) * uRad * 0.5;
-    if (abs(d) < uRad) {
-      float a = 3.14159265 * d / uRad;
-      f = 0.5 * (1.0 + cos(a));
-      dorong = 0.5 * (d + sin(a) * uRad / 3.14159265);
-    }
-    w.x += uGel * uGx * dorong;
-    w.y *= 1.0 + uGel * uGy * f;
-    w.z += uGel * uPutar * uZ * (1.6 * f - 1.0); // tengah maju, pinggir mundur: tepi melengkung
-    vFokus = uGel * f;
+    w.z += maju + lx * sin(sudut);
+    vFokus = uGel * clamp((f - 0.3) / 0.7, 0.0, 1.0);
     gl_Position = projectionMatrix * viewMatrix * w;
     // saat ombak: tiap kartu punya lapisan sendiri (dekat tengah di depan) agar tidak saling tembus.
     // Hanya urutan kedalaman yang diubah, ukuran dan posisinya tetap.
@@ -215,7 +211,7 @@ async function mulai() {
   document.body.classList.add("p3d-aktif");
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 1, 10000);
+  const camera = new THREE.PerspectiveCamera(52, 1, 1, 10000);
   const geo = new THREE.PlaneGeometry(1, 1, 24, 48);
   const uTime = { value: 0 };
   const uVel = { value: 0 };
@@ -230,7 +226,7 @@ async function mulai() {
       uniforms: {
         uTime, uVel, uAmp,
         map: { value: a.tex }, uCover: { value: new THREE.Vector2(1, 1) },
-        uHover: { value: 0 }, uGel: { value: 0 }, uRad: { value: SETEL.radiusFokus }, uJarak: { value: 1 }, uGx: { value: 0 }, uGy: { value: SETEL.besarTinggi }, uDiam: { value: SETEL.warnaDiam }, uOpen: { value: 0 }, uArah: uArah, uZ: uZ, uPutar: { value: 1 }, uRapat: { value: SETEL.rapat }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: 0 },
+        uHover: { value: 0 }, uGel: { value: 0 }, uRad: { value: SETEL.radiusFokus }, uJarak: { value: 1 }, uDiam: { value: SETEL.warnaDiam }, uOpen: { value: 0 }, uArah: uArah, uZ: uZ, uPutar: { value: 1 }, uMiring: { value: SETEL.miring }, uAsimetri: { value: SETEL.asimetri }, uPutarArah: { value: SETEL.putarArah }, uPutarPinggir: { value: SETEL.putarPinggir }, uPutarPinggirDepan: { value: SETEL.putarPinggirDepan }, uAlpha: { value: 1 }, uRedup: { value: 0 }, uVideo: { value: 0 },
       },
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -255,7 +251,7 @@ async function mulai() {
     W = innerWidth; H = innerHeight;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    camera.position.z = H / 2 / Math.tan(THREE.MathUtils.degToRad(22.5));
+    camera.position.z = H / 2 / Math.tan(THREE.MathUtils.degToRad(26));
     camera.updateProjectionMatrix();
     tinggi = H * (W < 768 ? SETEL.tinggiHp : SETEL.tinggiLayar);
     const sela = W < 768 ? SETEL.selaHp : SETEL.sela;
@@ -284,27 +280,30 @@ async function mulai() {
   }
   const dasar = (i) => (putar ? kum[i] : kum[i] - T / 2) * jarak;
   const xStrip = (i) => (putar ? mod(dasar(i) - posisi + total / 2, total) - total / 2 : dasar(i) - posisi);
-  // Bentuk ombak (sama dengan vertex shader), dipakai untuk mendeteksi klik
-  function ombak(x, gel) {
-    const R = SETEL.radiusFokus, d = x / jarak, gx = lebar * SETEL.besarLebar * gel;
-    if (Math.abs(d) >= R) return { x: x + Math.sign(d) * gx * R / 2, f: 0 };
-    const a = Math.PI * d / R;
-    return { x: x + gx * 0.5 * (d + Math.sin(a) * R / Math.PI), f: 0.5 * (1 + Math.cos(a)) };
+  // Bentuk ombak (sama dengan vertex shader): dipakai untuk klik dan karya mana yang digambar
+  function letak(x, gel, p = 1) {
+    const R = SETEL.radiusFokus, dc = x / jarak;
+    let f = 0, maju = 0, lereng = 0;
+    if (Math.abs(dc) < R) {
+      const a = Math.PI * dc / R;
+      f = 0.5 * (1 + Math.cos(a));
+      maju = gel * p * uZ.value * f;
+      lereng = -gel * p * uZ.value * 0.5 * Math.sin(a) * Math.PI / (R * jarak);
+    }
+    const sudut = Math.atan(lereng) * SETEL.miring * (1 - SETEL.asimetri * THREE.MathUtils.clamp(dc * uArah.value / 2, -1, 1))
+      + uArah.value * THREE.MathUtils.lerp(SETEL.putarArah, THREE.MathUtils.lerp(SETEL.putarPinggir, SETEL.putarPinggirDepan, THREE.MathUtils.smoothstep(dc * uArah.value, -1, 1)), THREE.MathUtils.smoothstep(Math.abs(dc), 0.6 * R, R)) * gel * p;
+    return { f, maju, sudut };
   }
-  // Kotak klik: meniru putaran halaman di shader, lalu diproyeksikan ke layar
+  // Kotak klik: diproyeksikan ke layar seperti di shader
   function kotakKartu(i, n, x, y, w, h, gel, p = 1) {
-    const L = THREE.MathUtils.smoothstep, a = uArah.value, dc = x / jarak, sisi = dc * a;
-    let sudut = 0.24 + 0.48 * L(sisi, 0, 3) - 0.28 * L(-sisi, 0, 2);
-    sudut *= (1 - 0.7 * L(Math.abs(dc), 3.5, 6)) * gel * a * p;
-    const cx = x + a * gel * p * jarak * SETEL.rapat * THREE.MathUtils.clamp(-sisi, 0, 5);
+    const l = letak(x, gel, p);
     const tepi = (s) => {
-      const lx = (s * w) / 2, o = ombak(x + a * gel * p * jarak * SETEL.rapat * THREE.MathUtils.clamp(-sisi, 0, 5) + lx * Math.cos(sudut), gel);
-      const z = -lx * Math.sin(sudut) + gel * p * uZ.value * (1.6 * o.f - 1);
+      const lx = (s * w) / 2, z = l.maju + lx * Math.sin(l.sudut);
       const skala = camera.position.z / (camera.position.z - z);
-      return { x: o.x * skala, skala };
+      return { x: (x + lx * Math.cos(l.sudut)) * skala, skala };
     };
     const kiri = tepi(-1), kanan = tepi(1), skala = (kiri.skala + kanan.skala) / 2;
-    return { i, n, x: (kiri.x + kanan.x) / 2, y: y * skala, w: Math.abs(kanan.x - kiri.x), h: h * skala * (1 + gel * SETEL.besarTinggi * ombak(cx, gel).f) };
+    return { i, n, x: (kiri.x + kanan.x) / 2, y: y * skala, w: Math.abs(kanan.x - kiri.x), h: h * skala };
   }
   const daftarTampil = () => item.map((_, i) => i).filter((i) => item[i].lolos);
 
@@ -499,6 +498,7 @@ async function mulai() {
   tombolMain.onclick = () => { putarVideo(aktif); bintang(); };
   root.append(tombolMain);
   function buka(i, arah = 0) {
+    const geser = aktif >= 0; // pindah antar preview, bukan membuka dari galeri
     if (aktif < 0) slide.g = i;
     else {
       if (!arah) { arah = mod(i - aktif, N); if (arah > N / 2) arah -= N; }
@@ -524,6 +524,9 @@ async function mulai() {
       const k = kotakBesar(item[i]);
       tombolMain.style.left = W / 2 + k.x + "px";
       tombolMain.style.top = H / 2 - k.y + "px";
+      // tombol baru muncul setelah gambar tiba di posisi preview
+      const tiba = tenang ? 0 : (geser ? SETEL.durasiGeser : SETEL.durasiBuka) * 0.85;
+      gsap.fromTo(tombolMain, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.3, delay: tiba, ease: "back.out(2)", overwrite: true, clearProps: "opacity,visibility,transform" });
     }
     gsap.delayedCall(1.3, () => aktif === i && bintang());
     const warnaKarya = KARYA[i].bg || bgAwal;
@@ -715,35 +718,33 @@ async function mulai() {
       gsap.to(it, { masuk: 1, duration: 1.4, delay: 0.2 + Math.abs(xStrip(i)) / W * 0.8, ease: "expo.out" }));
   }
 
-  let gel = 0, lajuGel = 0;
+  let gel = 0;
   let waktuLalu = 0, antara = posisi, keluaran = posisi, velAntara = 0;
   let sudahMemberiTandaSiap = false;
   renderer.setAnimationLoop((ms) => {
     const dt = Math.min((ms - waktuLalu) / 16.67 || 1, 3);
     waktuLalu = ms;
     const sebelum = posisi;
-    // Makin kecil angkanya (misal 0.94), makin licin & berat rasa scroll-nya
-    // dua tahap penghalusan = mulai pelan, lalu berhenti pelan (ease in-out)
+    // GERAK SCROLL (diukur dari rekaman acuan): langsung merespons, lalu melambat halus.
+    // Semua memakai waktu (detik), jadi rasanya sama di layar 60 Hz maupun 120 Hz.
+    const detik = dt / 60;
+    const ikut = (tau) => (tenang ? 1 : 1 - Math.exp(-detik / tau));
     if (posisi !== keluaran) antara = posisi; // posisi dipindah paksa (ganti kategori)
-    const h = tenang ? 1 : 1 - Math.pow(SETEL.licin, dt * 1.7);
-    antara += (target - antara) * h;
-    posisi += (antara - posisi) * h;
+    antara += (target - antara) * ikut(0.05);                  // membulatkan hentakan roda mouse
+    posisi += (antara - posisi) * ikut(SETEL.lembut ?? 0.2);   // ekor luncuran
     keluaran = posisi;
 
-    // Respon kelengkungan terhadap kecepatan scroll (0.08 biar pulihnya mulus)
-    const hv = 1 - Math.pow(0.9, dt);
-    velAntara += ((tenang ? 0 : THREE.MathUtils.clamp((posisi - sebelum) / dt, -45, 45)) - velAntara) * hv;
-    uVel.value += (velAntara - uVel.value) * hv;
+    const laju = tenang ? 0 : (posisi - sebelum) / Math.max(detik, 1 / 240); // px per detik
+    velAntara += (laju - velAntara) * ikut(0.04);
+    uVel.value = velAntara / 60;
     uTime.value = ms / 1000;
-    // makin sering/cepat scroll, makin tinggi ombaknya; diam = rata (pegas tanpa pantulan)
-    const tujuanGel = tenang || pindahKategori ? 0 : 1 - Math.exp(-Math.abs(velAntara) / SETEL.peka);
-    const detik = dt / 60, k = tujuanGel > gel ? SETEL.naik : SETEL.turun;
-    lajuGel += (k * k * (tujuanGel - gel) - 2 * k * lajuGel) * detik;
-    gel = Math.min(1, Math.max(0, gel + lajuGel * detik));
+    // tinggi ombak SEBANDING dengan kuat scroll: pelan = rendah, kencang = tinggi. Tidak langsung mentok.
+    const tujuanGel = tenang || pindahKategori ? 0 : Math.tanh(Math.abs(velAntara) / (SETEL.lajuPenuh ?? 1300));
+    gel += (tujuanGel - gel) * ikut(tujuanGel > gel ? 0.06 : 0.09); // naik cepat, turun lembut
     // arah halaman mengikuti arah geser, dihaluskan agar baliknya tidak menyentak
-    if (Math.abs(velAntara) > 0.4) tujuanArah = -Math.sign(velAntara);
+    if (Math.abs(velAntara) > 24) tujuanArah = -Math.sign(velAntara);
     uArah.value += (tujuanArah - uArah.value) * (1 - Math.pow(0.88, dt));
-    uZ.value = tinggi * SETEL.kedalaman;
+    uZ.value = camera.position.z * SETEL.kedalaman;
     uAmp.value = 0;
     //uAmp.value = tenang ? 0 : Math.min(H * 0.05, 48);
 
@@ -782,7 +783,6 @@ async function mulai() {
       it.u.uGel.value = gelIni;
       it.u.uPutar.value = 1 - o;
       it.u.uJarak.value = jarak;
-      it.u.uGx.value = lebar * SETEL.besarLebar;
       it.y = mix(0, besar.y, o) - (1 - it.masuk) * H;
       it.mesh.scale.set(it.w, it.h, 1);
       it.mesh.position.set(it.x, it.y, o * 2);
@@ -803,7 +803,7 @@ async function mulai() {
         const m = (Math.floor(n / 2) + 1) * (n % 2 ? -1 : 1);
         const x = strip + m * total;
         const h = tinggi * (1 + c.u.uHover.value * SETEL.hoverNaik), y = -(1 - it.masuk) * H;
-        c.mesh.visible = n < nSalin * 2 && it.a * salinAlpha > 0.01 && adaDetail < 0.99 && Math.abs(ombak(x, gel).x) - lebar * 6 < W / 2;
+        c.mesh.visible = n < nSalin * 2 && it.a * salinAlpha > 0.01 && adaDetail < 0.99 && Math.abs(x) - lebar * 8 < W / 2;
         if (!c.mesh.visible) return;
         c.mesh.scale.set(lebar, h, 1);
         c.mesh.position.set(x, y, 0);
@@ -812,7 +812,6 @@ async function mulai() {
         c.u.uCover.value.set(Math.min(1, r / it.rasio), Math.min(1, it.rasio / r));
         c.u.uGel.value = gel;
         c.u.uJarak.value = jarak;
-        c.u.uGx.value = lebar * SETEL.besarLebar;
         c.u.uHover.value += ((i === hover && salinanSorot === n && aktif < 0 ? 1 : 0) - c.u.uHover.value) * 0.1;
         c.u.uAlpha.value = (1 - adaDetail) * it.a * salinAlpha;
         if (it.lolos) kotak.push(kotakKartu(i, n, x, y, lebar, h, gel));

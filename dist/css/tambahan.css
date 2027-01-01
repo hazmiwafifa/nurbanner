@@ -255,8 +255,8 @@ body.p3d-aktif #aurora { z-index: 0; }
 .p3d-main.jalan:not(:focus-visible) { opacity: .45; }
 .p3d-main.muat::after { content: ""; position: absolute; inset: -5px; border: 3px solid transparent; border-top-color: #8ff0ff; border-radius: 50%; animation: p3d-muat .8s linear infinite; }
 @keyframes p3d-muat { to { rotate: 1turn; } }
-.p3d-bintang { position: absolute; z-index: 4; width: 24px; height: 24px; pointer-events: none; background: url("../Image/Bintang1.png") center / contain no-repeat; }
-.p3d-bintang.dua { width: 18px; height: 18px; background-image: url("../Image/Bintang2.png"); }
+.p3d-bintang { position: absolute; z-index: 4; width: 40px; height: 40px; pointer-events: none; background: url("../Image/Bintang1.png") center / contain no-repeat; }
+.p3d-bintang.dua { width: 30px; height: 30px; background-image: url("../Image/Bintang2.png"); }
 @media (max-width: 767px) {
   .p3d-info { bottom: 0; height: calc(100dvh - 38dvh - 100px); }
   body:has(#p3d.detail) #head { display: none; }
