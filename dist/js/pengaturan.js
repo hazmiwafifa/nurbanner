@@ -15,7 +15,7 @@ export const SETEL = {
   peka: 17,           // makin kecil, ombak makin mudah tinggi
   naik: 9,            // kecepatan ombak muncul
   turun: 8,           // kecepatan ombak mereda (kecil = lebih lembut)
-  kuatScroll: 0.4,    // jarak geser tiap scroll
+  kuatScroll: 0.8,    // jarak geser tiap scroll
   tinggiLayar: 0.33,  // tinggi gambar di komputer saat diam (0.33 = 33% layar)
   tinggiHp: 0.4,      // tinggi gambar di HP saat diam
   celah: 0.08,        // jarak antar karya saat preview (bagian dari lebar layar)
